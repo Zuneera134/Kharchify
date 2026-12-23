@@ -77,7 +77,7 @@ void main() {
       await pumpEventQueue();
       expect(reread.settings.currency, 'USD');
       expect(reread.settings.salary, 50000);
-      expect(reread.themeMode.name, 'system');
+      expect(reread.themeMode.name, 'light');
     });
 
     test('expense provider supports add, update, delete, filter and totals', () async {

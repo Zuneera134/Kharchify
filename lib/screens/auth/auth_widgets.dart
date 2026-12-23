@@ -25,9 +25,9 @@ class AuthScaffold extends StatelessWidget {
       body: SafeArea(
         child: LayoutBuilder(
           builder: (context, constraints) => SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(24, 20, 24, 20),
+            padding: const EdgeInsets.fromLTRB(24, 16, 24, 16),
             child: ConstrainedBox(
-              constraints: BoxConstraints(minHeight: constraints.maxHeight - 40),
+              constraints: BoxConstraints(minHeight: constraints.maxHeight - 32),
               child: Center(
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 384),
@@ -52,7 +52,17 @@ class AuthScaffold extends StatelessWidget {
                           Container(
                             width: 50,
                             height: 50,
-                            decoration: BoxDecoration(color: brandLime, borderRadius: BorderRadius.circular(16)),
+                            decoration: BoxDecoration(
+                              color: brandLime,
+                              borderRadius: BorderRadius.circular(16),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: brandLime.withValues(alpha: 0.55),
+                                  blurRadius: 18,
+                                  offset: const Offset(0, 6),
+                                ),
+                              ],
+                            ),
                             child: const Icon(Icons.account_balance_wallet_rounded, color: Color(0xFF14532D), size: 27),
                           ),
                           const SizedBox(width: 14),
@@ -66,7 +76,7 @@ class AuthScaffold extends StatelessWidget {
                           ),
                         ],
                       ),
-                      const SizedBox(height: 24),
+                      const SizedBox(height: 18),
                       Text(
                         title,
                         style: theme.textTheme.headlineSmall?.copyWith(
@@ -85,7 +95,23 @@ class AuthScaffold extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(height: 20),
-                      child,
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
+                        decoration: BoxDecoration(
+                          color: scheme.brightness == Brightness.light ? Colors.white : const Color(0xFF102317),
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(color: scheme.outlineVariant.withValues(alpha: 0.9)),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withValues(alpha: 0.07),
+                              blurRadius: 30,
+                              offset: const Offset(0, 14),
+                            ),
+                          ],
+                        ),
+                        child: child,
+                      ),
                     ],
                   ),
                 ),

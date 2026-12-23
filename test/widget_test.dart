@@ -20,11 +20,18 @@ Future<void> _register(WidgetTester tester, {String name = 'Ayesha'}) async {
   final fields = find.byType(TextFormField);
   await tester.enterText(fields.at(0), name);
   await tester.enterText(fields.at(1), 'ayesha@example.com');
-  await tester.enterText(fields.at(2), 'pass1234');
-  await tester.enterText(fields.at(3), 'pass1234');
+  await tester.enterText(fields.at(2), 'Passw0rd1');
+  await tester.enterText(fields.at(3), 'Passw0rd1');
   final submit = find.widgetWithText(FilledButton, 'Create account');
   await tester.ensureVisible(submit);
   await tester.tap(submit);
+  await tester.pumpAndSettle();
+  // Creating an account lands back on the sign-in screen.
+  expect(find.text('Welcome back'), findsOneWidget);
+  final loginFields = find.byType(TextFormField);
+  await tester.enterText(loginFields.at(0), 'ayesha@example.com');
+  await tester.enterText(loginFields.at(1), 'Passw0rd1');
+  await tester.tap(find.widgetWithText(FilledButton, 'Sign in'));
   await tester.pumpAndSettle();
 }
 
@@ -99,7 +106,7 @@ void main() {
 
     final fields = find.byType(TextFormField);
     await tester.enterText(fields.at(0), 'ayesha@example.com');
-    await tester.enterText(fields.at(1), 'pass1234');
+    await tester.enterText(fields.at(1), 'Passw0rd1');
     await tester.tap(find.widgetWithText(FilledButton, 'Sign in'));
     await tester.pumpAndSettle();
     expect(find.text('Monthly budget'), findsOneWidget);

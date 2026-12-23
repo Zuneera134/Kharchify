@@ -19,9 +19,8 @@ class SettingsProvider extends ChangeNotifier {
   String? get error => _error;
 
   ThemeMode get themeMode => switch (_settings.themeMode) {
-    'light' => ThemeMode.light,
     'dark' => ThemeMode.dark,
-    _ => ThemeMode.system,
+    _ => ThemeMode.light,
   };
 
   void bind(Backend? backend, AppUser? user) {

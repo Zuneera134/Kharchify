@@ -36,7 +36,7 @@ class AppSettings {
     email: user?.email ?? '',
     photoUrl: user?.photoUrl ?? '',
     currency: 'PKR',
-    themeMode: 'system',
+    themeMode: 'light',
     monthlyBudget: 0,
     monthlySavings: 0,
     autoBudget: true,

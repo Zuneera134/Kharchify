@@ -220,11 +220,10 @@ class MoreScreen extends StatelessWidget {
                   SegmentedButton<String>(
                     showSelectedIcon: false,
                     segments: const [
-                      ButtonSegment(value: 'system', label: Text('System')),
                       ButtonSegment(value: 'light', label: Text('Light')),
                       ButtonSegment(value: 'dark', label: Text('Dark')),
                     ],
-                    selected: {settings.themeMode},
+                    selected: {settings.themeMode == 'dark' ? 'dark' : 'light'},
                     onSelectionChanged: (selection) =>
                         settingsProvider.update((s) => s.copyWith(themeMode: selection.first)),
                   ),

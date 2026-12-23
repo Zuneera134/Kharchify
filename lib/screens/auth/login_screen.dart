@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/utils/formatters.dart';
 import '../../core/widgets/common.dart';
 import '../../providers/auth_provider.dart';
 import 'auth_widgets.dart';
@@ -66,7 +67,7 @@ class _LoginScreenState extends State<LoginScreen> {
               textInputAction: TextInputAction.next,
               autofillHints: const [AutofillHints.email],
               decoration: const InputDecoration(labelText: 'Email', prefixIcon: Icon(Icons.mail_outline_rounded)),
-              validator: (value) => (value == null || !value.contains('@')) ? 'Enter a valid email' : null,
+              validator: validateEmail,
             ),
             const SizedBox(height: 12),
             TextFormField(
@@ -85,6 +86,7 @@ class _LoginScreenState extends State<LoginScreen> {
               validator: (value) =>
                   (value == null || value.length < 6) ? 'Password must be at least 6 characters' : null,
             ),
+            const SizedBox(height: 4),
             Align(
               alignment: Alignment.centerRight,
               child: TextButton(
@@ -95,10 +97,14 @@ class _LoginScreenState extends State<LoginScreen> {
                 child: const Text('Forgot password?'),
               ),
             ),
-            const SizedBox(height: 2),
+            const SizedBox(height: 10),
             FilledButton(
               onPressed: auth.busy ? null : _signIn,
-              style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+              style: FilledButton.styleFrom(
+                minimumSize: const Size.fromHeight(52),
+                elevation: 2,
+                shadowColor: theme.colorScheme.primary.withValues(alpha: 0.35),
+              ),
               child: auth.busy
                   ? SizedBox(
                       width: 20,

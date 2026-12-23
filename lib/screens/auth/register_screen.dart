@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/utils/formatters.dart';
 import '../../core/widgets/common.dart';
 import '../../providers/auth_provider.dart';
 import 'auth_widgets.dart';
@@ -36,9 +37,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
     final ok = await auth.register(_name.text, _email.text, _password.text);
     if (!mounted) return;
     if (ok) {
-      // Registration opens the session; pop back to the root where AuthGate
-      // swaps from login to the signed-in shell.
+      // Account is created — sign out and land back on the sign-in screen so
+      // the user signs in with the new credentials.
+      await auth.signOut();
+      if (!mounted) return;
+      final messenger = ScaffoldMessenger.of(context);
       if (Navigator.canPop(context)) Navigator.pop(context);
+      messenger.showSnackBar(const SnackBar(content: Text('Account created — sign in to continue')));
     } else {
       showAppSnack(context, auth.error ?? 'Registration failed');
     }
@@ -70,7 +75,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
               keyboardType: TextInputType.emailAddress,
               textInputAction: TextInputAction.next,
               decoration: const InputDecoration(labelText: 'Email', prefixIcon: Icon(Icons.mail_outline_rounded)),
-              validator: (value) => (value == null || !value.contains('@')) ? 'Enter a valid email' : null,
+              validator: validateEmail,
             ),
             const SizedBox(height: 10),
             TextFormField(
@@ -85,8 +90,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   icon: Icon(_obscure ? Icons.visibility_off_rounded : Icons.visibility_rounded),
                 ),
               ),
-              validator: (value) =>
-                  (value == null || value.length < 6) ? 'Password must be at least 6 characters' : null,
+              validator: validatePassword,
             ),
             const SizedBox(height: 10),
             TextFormField(

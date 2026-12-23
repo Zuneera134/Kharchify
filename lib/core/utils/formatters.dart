@@ -11,11 +11,30 @@ const currencies = <CurrencyOption>[
   CurrencyOption('PKR', 'Rs ', 'Pakistani Rupee'),
   CurrencyOption('USD', r'$', 'US Dollar'),
   CurrencyOption('EUR', '€', 'Euro'),
-  CurrencyOption('GBP', '£', 'British Pound'),
 ];
 
 String currencySymbol(String code) =>
     currencies.firstWhere((c) => c.code == code, orElse: () => currencies.first).symbol;
+
+/// Simple, forgiving email check: something@domain.tld
+final _emailPattern = RegExp(r'^[\w.+-]+@[\w-]+\.[\w.-]{2,}$');
+
+String? validateEmail(String? value) {
+  final email = value?.trim() ?? '';
+  if (email.isEmpty) return 'Enter your email';
+  if (!_emailPattern.hasMatch(email)) return 'Enter a valid email address';
+  return null;
+}
+
+/// Sign-up password policy: 8+ chars with upper, lower and a digit.
+String? validatePassword(String? value) {
+  final password = value ?? '';
+  if (password.length < 8) return 'Use at least 8 characters';
+  if (!password.contains(RegExp(r'[A-Z]'))) return 'Add an uppercase letter';
+  if (!password.contains(RegExp(r'[a-z]'))) return 'Add a lowercase letter';
+  if (!password.contains(RegExp(r'\d'))) return 'Add a number';
+  return null;
+}
 
 /// Display-only currency formatting: values are never converted.
 String money(double value, String code, {bool compact = false}) {

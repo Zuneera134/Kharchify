@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/utils/formatters.dart';
 import '../../core/widgets/common.dart';
 import '../../providers/auth_provider.dart';
 import 'auth_widgets.dart';
@@ -56,7 +57,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
               textInputAction: TextInputAction.done,
               onFieldSubmitted: (_) => _send(),
               decoration: const InputDecoration(labelText: 'Email', prefixIcon: Icon(Icons.mail_outline_rounded)),
-              validator: (value) => (value == null || !value.contains('@')) ? 'Enter a valid email' : null,
+              validator: validateEmail,
             ),
             const SizedBox(height: 14),
             FilledButton(

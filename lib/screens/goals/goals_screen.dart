@@ -5,6 +5,7 @@ import '../../core/utils/formatters.dart';
 import '../../core/widgets/common.dart';
 import '../../models/goal.dart';
 import '../../providers/goal_provider.dart';
+import '../../providers/expense_provider.dart';
 import '../../providers/notification_provider.dart';
 import '../../providers/settings_provider.dart';
 
@@ -338,8 +339,9 @@ class _GoalSheetState extends State<_GoalSheet> {
     if (amount <= 0) return;
     setState(() => _busy = true);
     final goals = context.read<GoalProvider>();
+    final expenses = context.read<ExpenseProvider>();
     final notifications = context.read<NotificationProvider>();
-    final ok = await goals.addSavings(goal, amount);
+    final ok = await addGoalSavings(goals, expenses, goal, amount);
     if (!mounted) return;
     setState(() => _busy = false);
     if (!ok) {
@@ -495,6 +497,11 @@ class _GoalSheetState extends State<_GoalSheet> {
                     onPressed: _busy ? null : () => _add(goal, amount, currency),
                   ),
               ],
+            ),
+            const SizedBox(height: 10),
+            Text(
+              'This amount is deducted from this month’s budget.',
+              style: TextStyle(fontSize: 11.5, color: theme.colorScheme.onSurfaceVariant),
             ),
           ],
           const SizedBox(height: 12),

@@ -9,7 +9,6 @@ import '../../providers/notification_provider.dart';
 import '../../providers/settings_provider.dart';
 import '../budget/budget_screen.dart';
 import '../income/income_screen.dart';
-import '../lend/lend_screen.dart';
 import '../notifications/notifications_screen.dart';
 
 class MoreScreen extends StatelessWidget {
@@ -159,14 +158,6 @@ class MoreScreen extends StatelessWidget {
                     subtitle: const Text('Monthly limit, savings and alerts'),
                     trailing: const Icon(Icons.chevron_right_rounded),
                     onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const BudgetScreen())),
-                  ),
-                  const Divider(height: 1),
-                  ListTile(
-                    leading: const Icon(Icons.handshake_rounded),
-                    title: const Text('Lend & borrow'),
-                    subtitle: const Text('Money given and taken'),
-                    trailing: const Icon(Icons.chevron_right_rounded),
-                    onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const LendScreen())),
                   ),
                   const Divider(height: 1),
                   ListTile(

@@ -18,6 +18,7 @@ const categories = <Category>[
   Category('education', 'Education', Icons.school_rounded, Color(0xFF84CC16)),
   Category('health', 'Health', Icons.favorite_rounded, Color(0xFF0F766E)),
   Category('fun', 'Entertainment', Icons.movie_rounded, Color(0xFFEAB308)),
+  Category('savings', 'Savings', Icons.savings_rounded, Color(0xFF7E22CE)),
   Category('other', 'Other', Icons.more_horiz_rounded, Color(0xFF64748B)),
 ];
 

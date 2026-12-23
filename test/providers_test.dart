@@ -7,7 +7,6 @@ import 'package:spendsmart_firebase/models/expense.dart';
 import 'package:spendsmart_firebase/providers/expense_provider.dart';
 import 'package:spendsmart_firebase/providers/goal_provider.dart';
 import 'package:spendsmart_firebase/providers/income_provider.dart';
-import 'package:spendsmart_firebase/providers/lend_provider.dart';
 import 'package:spendsmart_firebase/providers/notification_provider.dart';
 import 'package:spendsmart_firebase/providers/settings_provider.dart';
 
@@ -163,34 +162,26 @@ void main() {
       expect(incomes.totalAll, 5000);
     });
 
-    test('lend provider tracks outstanding amounts until settled', () async {
+    test('adding money to a goal also counts against the monthly budget', () async {
       final backend = LocalBackend('u4', prefs);
-      final lends = LendProvider();
-      lends.bind(backend);
+      final goals = GoalProvider();
+      final expenses = ExpenseProvider();
+      goals.bind(backend);
+      expenses.bind(backend);
       await pumpEventQueue();
-      expect(lends.isLoaded, isTrue);
-      expect(lends.items, isEmpty);
 
-      expect(await lends.addEntry(lend: true, person: 'Ahmed', amount: 1000, note: 'lunch split'), isTrue);
-      expect(await lends.addEntry(lend: false, person: 'Sara', amount: 400), isTrue);
+      expect(await goals.createGoal(name: 'Laptop', emoji: '💻', target: 1000), isTrue);
       await pumpEventQueue();
-      expect(lends.items.length, 2);
-      expect(lends.outstandingLent, 1000);
-      expect(lends.outstandingBorrowed, 400);
-      expect(lends.netPosition, 600);
-      expect(lends.items.map((e) => e.person), containsAll(['Ahmed', 'Sara']));
+      final goal = goals.items.single;
 
-      final lent = lends.items.firstWhere((e) => e.isLend);
-      expect(await lends.settle(lent), isTrue);
+      expect(await addGoalSavings(goals, expenses, goal, 400), isTrue);
       await pumpEventQueue();
-      expect(lends.outstandingLent, 0);
-      expect(lends.netPosition, -400);
-      expect(lends.items.first.settled, isFalse); // settled entries sink to the bottom
-      expect(lends.items.last.settled, isTrue);
 
-      expect(await lends.reopen(lends.items.last), isTrue);
-      await pumpEventQueue();
-      expect(lends.outstandingLent, 1000);
+      expect(goals.items.single.saved, 400);
+      expect(expenses.items, hasLength(1));
+      expect(expenses.items.single.title, 'Goal: Laptop');
+      expect(expenses.items.single.categoryId, 'savings');
+      expect(expenses.totalForMonth(DateTime.now()), 400);
     });
 
     test('notification provider raises budget alerts once per threshold', () async {

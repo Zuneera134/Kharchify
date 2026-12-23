@@ -1,6 +1,6 @@
 # Kharchify
 
-A lightweight personal finance app for students — track expenses, monthly budgets, income, savings goals and a lend/borrow ledger in one place. Built with Flutter, Provider and Firebase.
+A lightweight personal finance app for students — track expenses, monthly budgets, income and savings goals in one place. Built with Flutter, Provider and Firebase.
 
 - Email/password and Google sign-in
 - Cloud sync through Firestore, with offline support
@@ -17,9 +17,7 @@ A lightweight personal finance app for students — track expenses, monthly budg
 
 **Income** — occupation and monthly salary, plus a list of extra earnings like freelance work or gifts.
 
-**Goals** — savings goals with emoji, target amount and progress bar; completing one raises a notification.
-
-**Lend & borrow** — a small ledger for money you gave or took: outstanding totals, net position, mark entries as settled or reopen them.
+**Goals** — savings goals with emoji, target amount and progress bar; every amount you add is recorded as a "Savings" expense so it comes out of the monthly budget, and completing a goal raises a notification.
 
 **Analytics** — week / month / year views, donut chart by category, trend bars, top categories, highest spending day and daily averages.
 
@@ -30,7 +28,7 @@ A lightweight personal finance app for students — track expenses, monthly budg
 ## Tech stack
 
 - Flutter, Material 3, Plus Jakarta Sans
-- `provider` — `AuthProvider`, `SettingsProvider`, a generic `CollectionProvider` backing the expense/goal/income/lend/notification providers
+- `provider` — `AuthProvider`, `SettingsProvider`, a generic `CollectionProvider` backing the expense/goal/income/notification providers
 - `firebase_core`, `firebase_auth`, `cloud_firestore`, `google_sign_in`
 - `speech_to_text` for voice entry, `fl_chart` for charts, `intl` for formatting, `shared_preferences` for local mode
 
@@ -77,9 +75,6 @@ users/{uid}/goals/{id}
 users/{uid}/incomes/{id}
   title, amount, date, createdAt
 
-users/{uid}/lends/{id}
-  type (lend | borrow), person, amount, note, date, settled, createdAt
-
 users/{uid}/notifications/{id}
   title, body, type, read, createdAt
 ```
@@ -101,12 +96,12 @@ lib/
   main.dart                 entry point (bootstrap → runApp)
   app.dart                  MultiProvider, auth binding, MaterialApp, desktop frame
   firebase_options.dart     Firebase keys for myflutterapp-2bad8
-  models/                   Category, AppUser, Expense, Goal, IncomeEntry, LendEntry,
+  models/                   Category, AppUser, Expense, Goal, IncomeEntry,
                             AppNotification, AppSettings, finance helpers
   data/                     backend.dart (Firestore + Local), auth_service.dart
                             (Firebase + Local), bootstrap.dart
   providers/                CollectionProvider base + auth/settings/expense/goal/
-                            income/lend/notification providers
+                            income/notification providers
   core/                     app_theme.dart, formatters.dart, voice_parser.dart,
                             voice_input.dart, widgets/ (common, charts, tile)
   screens/
@@ -118,7 +113,6 @@ lib/
     analytics/              charts & breakdowns
     goals/                  goals list + create/add-money sheets
     income/                 salary + extra earnings
-    lend/                   lend & borrow ledger
     budget/                 budget settings & category spending
     more/                   profile, theme, currency, sign out
     notifications/          alerts list

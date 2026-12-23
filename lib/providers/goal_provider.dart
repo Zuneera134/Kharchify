@@ -1,5 +1,7 @@
+import '../models/expense.dart';
 import '../models/goal.dart';
 import 'collection_provider.dart';
+import 'expense_provider.dart';
 
 class GoalProvider extends CollectionProvider<Goal> {
   GoalProvider() : super(Goal.fromMap);
@@ -29,4 +31,23 @@ class GoalProvider extends CollectionProvider<Goal> {
     final updated = goal.copyWith(saved: goal.saved + amount);
     return update(goal.id, updated.toMap());
   }
+}
+
+/// Adds money to a goal and records a matching expense, so the cash that was
+/// set aside shows up in the monthly budget (spent) instead of quietly
+/// vanishing from it.
+Future<bool> addGoalSavings(GoalProvider goals, ExpenseProvider expenses, Goal goal, double amount) async {
+  if (!await goals.addSavings(goal, amount)) return false;
+  await expenses.add(
+    Expense(
+      id: '',
+      title: 'Goal: ${goal.name}',
+      categoryId: 'savings',
+      amount: amount,
+      date: DateTime.now(),
+      note: 'Set aside for "${goal.name}"',
+      createdAt: DateTime.now(),
+    ).toMap(),
+  );
+  return true;
 }

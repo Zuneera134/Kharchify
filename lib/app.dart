@@ -11,7 +11,6 @@ import 'providers/auth_provider.dart';
 import 'providers/expense_provider.dart';
 import 'providers/goal_provider.dart';
 import 'providers/income_provider.dart';
-import 'providers/lend_provider.dart';
 import 'providers/notification_provider.dart';
 import 'providers/settings_provider.dart';
 import 'screens/auth_gate.dart';
@@ -31,7 +30,6 @@ class KharchifyApp extends StatelessWidget {
         ChangeNotifierProvider(create: (_) => ExpenseProvider()),
         ChangeNotifierProvider(create: (_) => GoalProvider()),
         ChangeNotifierProvider(create: (_) => IncomeProvider()),
-        ChangeNotifierProvider(create: (_) => LendProvider()),
         ChangeNotifierProvider(create: (_) => NotificationProvider()),
       ],
       child: const _AppRoot(),
@@ -53,7 +51,6 @@ class _AppRootState extends State<_AppRoot> {
   late final ExpenseProvider _expenses;
   late final GoalProvider _goals;
   late final IncomeProvider _incomes;
-  late final LendProvider _lends;
   late final NotificationProvider _notifications;
   String? _boundUid;
 
@@ -66,7 +63,6 @@ class _AppRootState extends State<_AppRoot> {
     _expenses = context.read<ExpenseProvider>();
     _goals = context.read<GoalProvider>();
     _incomes = context.read<IncomeProvider>();
-    _lends = context.read<LendProvider>();
     _notifications = context.read<NotificationProvider>();
     _auth.addListener(_onAuthChanged);
     _settings.addListener(_evaluateBudget);
@@ -98,7 +94,6 @@ class _AppRootState extends State<_AppRoot> {
       _expenses.bind(null);
       _goals.bind(null);
       _incomes.bind(null);
-      _lends.bind(null);
       _notifications.bind(null);
       return;
     }
@@ -109,7 +104,6 @@ class _AppRootState extends State<_AppRoot> {
       _expenses.bind(backend);
       _goals.bind(backend);
       _incomes.bind(backend);
-      _lends.bind(backend);
       _notifications.bind(backend);
     } catch (error) {
       debugPrint('Could not open user data: $error');

@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/utils/formatters.dart';
+import '../../core/utils/voice_input.dart';
+import '../../core/utils/voice_parser.dart';
 import '../../core/widgets/common.dart';
 import '../../models/category.dart';
 import '../../models/expense.dart';
@@ -9,9 +11,10 @@ import '../../providers/expense_provider.dart';
 import '../../providers/settings_provider.dart';
 
 class ExpenseFormScreen extends StatefulWidget {
-  const ExpenseFormScreen({super.key, this.expense});
+  const ExpenseFormScreen({super.key, this.expense, this.listenOnOpen = false});
 
   final Expense? expense;
+  final bool listenOnOpen;
 
   @override
   State<ExpenseFormScreen> createState() => _ExpenseFormScreenState();
@@ -26,6 +29,8 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
   late DateTime _date;
   bool _dirty = false;
   bool _saving = false;
+  bool _listening = false;
+  final VoiceInput _voice = VoiceInput();
 
   bool get _isEditing => widget.expense != null;
 
@@ -44,6 +49,9 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
     _note = TextEditingController(text: expense?.note ?? '');
     _categoryId = expense?.categoryId ?? 'food';
     _date = expense?.date ?? DateTime.now();
+    if (widget.listenOnOpen) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _startVoice());
+    }
   }
 
   @override
@@ -51,7 +59,36 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
     _title.dispose();
     _amount.dispose();
     _note.dispose();
+    _voice.stop();
     super.dispose();
+  }
+
+  String _numberText(double value) => value == value.roundToDouble() ? value.toStringAsFixed(0) : value.toString();
+
+  /// One-shot speech-to-text: fills amount/title/category from the phrase.
+  Future<void> _startVoice() async {
+    if (_listening) return;
+    setState(() => _listening = true);
+    final transcript = await _voice.listen();
+    if (!mounted) return;
+    setState(() => _listening = false);
+    if (transcript == null || transcript.isEmpty) {
+      showAppSnack(context, 'Did not hear anything — allow the microphone and try again');
+      return;
+    }
+    final parsed = parseVoiceExpense(transcript);
+    if (parsed == null) {
+      showAppSnack(context, 'Heard "$transcript" — try a phrase like "500 on lunch"');
+      return;
+    }
+    setState(() {
+      _amount.text = _numberText(parsed.amount);
+      if (parsed.title.isNotEmpty) _title.text = parsed.title;
+      if (widget.expense == null) _categoryId = parsed.categoryId;
+      _dirty = true;
+    });
+    final currency = context.read<SettingsProvider>().settings.currency;
+    if (mounted) showAppSnack(context, 'Added from voice: ${money(parsed.amount, currency)} ${parsed.title}');
   }
 
   void _markDirty([String? _]) {
@@ -153,6 +190,13 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
         appBar: AppBar(
           title: Text(_isEditing ? 'Edit expense' : 'Add expense'),
           actions: [
+            IconButton(
+              tooltip: 'Add by voice',
+              onPressed: _listening ? null : _startVoice,
+              icon: _listening
+                  ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2.2))
+                  : const Icon(Icons.mic_none_rounded),
+            ),
             if (_isEditing)
               IconButton(tooltip: 'Delete expense', onPressed: _delete, icon: const Icon(Icons.delete_outline_rounded)),
           ],

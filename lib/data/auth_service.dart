@@ -1,9 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:typed_data';
 
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -57,7 +55,6 @@ abstract class AuthService {
   Future<AppUser?> signInWithGoogle();
   Future<void> sendPasswordReset(String email);
   Future<void> signOut();
-  Future<String> uploadAvatar(String uid, Uint8List bytes);
 }
 
 class FirebaseAuthService implements AuthService {
@@ -121,13 +118,6 @@ class FirebaseAuthService implements AuthService {
 
   @override
   Future<void> signOut() => _auth.signOut();
-
-  @override
-  Future<String> uploadAvatar(String uid, Uint8List bytes) async {
-    final ref = FirebaseStorage.instance.ref('avatars/$uid.jpg');
-    await ref.putData(bytes, SettableMetadata(contentType: 'image/jpeg'));
-    return ref.getDownloadURL();
-  }
 }
 
 /// Local demo accounts stored in SharedPreferences. Passwords are stored in
@@ -224,7 +214,4 @@ class LocalAuthService implements AuthService {
     await _prefs.remove(_sessionKey);
     _controller.add(null);
   }
-
-  @override
-  Future<String> uploadAvatar(String uid, Uint8List bytes) async => 'data:image/jpeg;base64,${base64Encode(bytes)}';
 }

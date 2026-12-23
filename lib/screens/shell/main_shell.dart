@@ -36,10 +36,27 @@ class _MainShellState extends State<MainShell> {
       ),
       floatingActionButton: _index == 4
           ? null
-          : FloatingActionButton.extended(
-              onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ExpenseFormScreen())),
-              icon: const Icon(Icons.add_rounded),
-              label: const Text('Expense'),
+          : Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                FloatingActionButton.small(
+                  heroTag: 'voiceExpense',
+                  tooltip: 'Add by voice',
+                  onPressed: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const ExpenseFormScreen(listenOnOpen: true)),
+                  ),
+                  child: const Icon(Icons.mic_rounded),
+                ),
+                const SizedBox(width: 12),
+                FloatingActionButton.extended(
+                  heroTag: 'addExpense',
+                  onPressed: () =>
+                      Navigator.push(context, MaterialPageRoute(builder: (_) => const ExpenseFormScreen())),
+                  icon: const Icon(Icons.add_rounded),
+                  label: const Text('Expense'),
+                ),
+              ],
             ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _index,

@@ -64,18 +64,6 @@ class AuthProvider extends ChangeNotifier {
     _user = null;
   });
 
-  Future<String?> uploadAvatar(Uint8List bytes) async {
-    final user = _user;
-    if (user == null) return null;
-    try {
-      return await _service.uploadAvatar(user.uid, bytes);
-    } catch (error) {
-      _error = 'Could not upload photo: $error';
-      notifyListeners();
-      return null;
-    }
-  }
-
   void clearError() {
     if (_error == null) return;
     _error = null;

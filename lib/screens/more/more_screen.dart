@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/utils/formatters.dart';
@@ -10,6 +9,7 @@ import '../../providers/notification_provider.dart';
 import '../../providers/settings_provider.dart';
 import '../budget/budget_screen.dart';
 import '../income/income_screen.dart';
+import '../lend/lend_screen.dart';
 import '../notifications/notifications_screen.dart';
 
 class MoreScreen extends StatelessWidget {
@@ -45,22 +45,6 @@ class MoreScreen extends StatelessWidget {
     }
     await settings.update((s) => s.copyWith(name: name));
     if (context.mounted) showAppSnack(context, 'Name updated');
-  }
-
-  Future<void> _pickAvatar(BuildContext context) async {
-    final auth = context.read<AuthProvider>();
-    final settings = context.read<SettingsProvider>();
-    final file = await ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: 512, imageQuality: 75);
-    if (file == null || !context.mounted) return;
-    final bytes = await file.readAsBytes();
-    final url = await auth.uploadAvatar(bytes);
-    if (!context.mounted) return;
-    if (url == null) {
-      showAppSnack(context, auth.error ?? 'Photo upload failed');
-      return;
-    }
-    await settings.update((s) => s.copyWith(photoUrl: url));
-    if (context.mounted) showAppSnack(context, 'Profile photo updated');
   }
 
   Future<void> _signOut(BuildContext context) async {
@@ -105,27 +89,7 @@ class MoreScreen extends StatelessWidget {
             AppCard(
               child: Row(
                 children: [
-                  GestureDetector(
-                    onTap: () => _pickAvatar(context),
-                    child: Stack(
-                      children: [
-                        AppAvatar(photoUrl: settings.photoUrl, name: name, radius: 30),
-                        Positioned(
-                          right: 0,
-                          bottom: 0,
-                          child: Container(
-                            padding: const EdgeInsets.all(4),
-                            decoration: BoxDecoration(
-                              color: theme.colorScheme.primary,
-                              shape: BoxShape.circle,
-                              border: Border.all(color: theme.cardTheme.color ?? Colors.white, width: 2),
-                            ),
-                            child: const Icon(Icons.camera_alt_rounded, size: 11, color: Colors.white),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
+                  AppAvatar(photoUrl: settings.photoUrl, name: name, radius: 30),
                   const SizedBox(width: 14),
                   Expanded(
                     child: Column(
@@ -195,6 +159,14 @@ class MoreScreen extends StatelessWidget {
                     subtitle: const Text('Monthly limit, savings and alerts'),
                     trailing: const Icon(Icons.chevron_right_rounded),
                     onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const BudgetScreen())),
+                  ),
+                  const Divider(height: 1),
+                  ListTile(
+                    leading: const Icon(Icons.handshake_rounded),
+                    title: const Text('Lend & borrow'),
+                    subtitle: const Text('Money given and taken'),
+                    trailing: const Icon(Icons.chevron_right_rounded),
+                    onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const LendScreen())),
                   ),
                   const Divider(height: 1),
                   ListTile(

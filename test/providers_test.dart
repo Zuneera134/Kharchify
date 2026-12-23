@@ -1,5 +1,3 @@
-import 'dart:typed_data';
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:spendsmart_firebase/data/auth_service.dart';
@@ -9,6 +7,7 @@ import 'package:spendsmart_firebase/models/expense.dart';
 import 'package:spendsmart_firebase/providers/expense_provider.dart';
 import 'package:spendsmart_firebase/providers/goal_provider.dart';
 import 'package:spendsmart_firebase/providers/income_provider.dart';
+import 'package:spendsmart_firebase/providers/lend_provider.dart';
 import 'package:spendsmart_firebase/providers/notification_provider.dart';
 import 'package:spendsmart_firebase/providers/settings_provider.dart';
 
@@ -50,12 +49,6 @@ void main() {
     test('authErrorMessage maps exceptions to friendly text', () {
       expect(authErrorMessage(const AuthException('Custom')), 'Custom');
       expect(authErrorMessage(StateError('x')), 'Something went wrong. Please try again.');
-    });
-
-    test('uploadAvatar returns a data uri', () async {
-      final auth = LocalAuthService(prefs);
-      final url = await auth.uploadAvatar('u1', Uint8List.fromList([1, 2, 3]));
-      expect(url, startsWith('data:image/jpeg;base64,'));
     });
   });
 
@@ -168,6 +161,36 @@ void main() {
       expect(incomes.items.length, 1);
       expect(incomes.monthTotal, 5000);
       expect(incomes.totalAll, 5000);
+    });
+
+    test('lend provider tracks outstanding amounts until settled', () async {
+      final backend = LocalBackend('u4', prefs);
+      final lends = LendProvider();
+      lends.bind(backend);
+      await pumpEventQueue();
+      expect(lends.isLoaded, isTrue);
+      expect(lends.items, isEmpty);
+
+      expect(await lends.addEntry(lend: true, person: 'Ahmed', amount: 1000, note: 'lunch split'), isTrue);
+      expect(await lends.addEntry(lend: false, person: 'Sara', amount: 400), isTrue);
+      await pumpEventQueue();
+      expect(lends.items.length, 2);
+      expect(lends.outstandingLent, 1000);
+      expect(lends.outstandingBorrowed, 400);
+      expect(lends.netPosition, 600);
+      expect(lends.items.map((e) => e.person), containsAll(['Ahmed', 'Sara']));
+
+      final lent = lends.items.firstWhere((e) => e.isLend);
+      expect(await lends.settle(lent), isTrue);
+      await pumpEventQueue();
+      expect(lends.outstandingLent, 0);
+      expect(lends.netPosition, -400);
+      expect(lends.items.first.settled, isFalse); // settled entries sink to the bottom
+      expect(lends.items.last.settled, isTrue);
+
+      expect(await lends.reopen(lends.items.last), isTrue);
+      await pumpEventQueue();
+      expect(lends.outstandingLent, 1000);
     });
 
     test('notification provider raises budget alerts once per threshold', () async {

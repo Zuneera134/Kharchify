@@ -3,8 +3,8 @@
 A compact personal-finance app for students, built from scratch with **Flutter + Provider + Firebase**.
 It tracks expenses, monthly budgets, extra income, savings goals and category analytics, with a polished Material 3 UI in a **green + light-lime** look (light/dark), local demo mode and optional Firebase cloud sync.
 
-- **Dart code:** 5,931 lines total (`lib/` 5,431 + `test/` 500, 44 files) — under the 6,000-line target.
-- **Quality gates:** `flutter analyze` → 0 issues; `flutter test` → 21/21 passing; `flutter build web` → builds cleanly.
+- **Dart code:** 6,758 lines total (`lib/` 6,193 + `test/` 565, 50 files) — after adding the lend/borrow ledger and voice entry.
+- **Quality gates:** `flutter analyze` → 0 issues; `flutter test` → 23/23 passing; `flutter build web` → builds cleanly.
 - **Runs immediately:** without Firebase keys the app automatically uses a fully working **local demo mode** (SharedPreferences), so you can try every screen before creating a Firebase project.
 
 ---
@@ -19,21 +19,23 @@ It tracks expenses, monthly budgets, extra income, savings goals and category an
 | **Analytics** | Week / Month / Year segmented view, total & daily average stats, donut chart by category with legend, trend bar chart, highest spending day, top category breakdown. |
 | **Budget** | Auto budget (`salary + extra earnings − monthly savings`) or manual monthly limit, savings target, budget alerts toggle, live category spending breakdown. |
 | **Income** | Occupation + monthly salary, extra earnings list (freelance, gifts, etc.) with add/delete, monthly income summary. |
+| **Lend & borrow** | Ledger of money you gave or took: outstanding totals + net position, open/settled entries, mark settled (reopen), delete, All/Lent/Borrowed filter. |
+| **Voice entry** | Tap the mic (form AppBar or the mic FAB) and say e.g. *"500 on lunch"* — the amount, title and category are filled in automatically. |
 | **Goals** | Create savings goals with emoji + target, bottom sheet with quick-add amounts, progress tracking, completion celebration + notification, delete goal. |
 | **Notifications** | Generated for budget thresholds (50% / 80% / 100%) and completed goals; mark one/all read. |
-| **Profile & More** | Edit name, avatar upload (gallery picker), theme mode (System/Light/Dark), display currency (PKR/USD/EUR/GBP), cloud/local mode badge, sign out. |
+| **Profile & More** | Edit name, theme mode (Light/Dark), display currency (PKR/USD/EUR), cloud/local mode badge, sign out. |
 | **UX** | Material 3 theme with bundled Plus Jakarta Sans font, brand gradient, responsive phone-to-desktop frame, empty states, snackbars, confirm dialogs, keyboard-safe bottom sheets. |
 
-> Not in scope (kept out to stay under 6,000 lines): onboarding flow, OCR bill scan, voice entry, bill splitting, lend/borrow ledger, biometrics, multi-device real-time collaboration beyond Firestore sync.
+> Not in scope: onboarding flow, OCR bill scan, bill splitting, biometrics, split-bill settlement, multi-device real-time collaboration beyond Firestore sync.
 
 ---
 
 ## Tech stack
 
 - Flutter 3.47 / Dart 3.13, Material 3
-- `provider` for state management (`AuthProvider`, `SettingsProvider`, generic `CollectionProvider` + Expense/Goal/Income/Notification providers)
-- `firebase_core`, `firebase_auth`, `cloud_firestore`, `firebase_storage`, `google_sign_in`
-- `fl_chart` for donut/bar charts, `intl` for formatting, `image_picker` for avatars, `shared_preferences` for local mode & settings injection
+- `provider` for state management (`AuthProvider`, `SettingsProvider`, generic `CollectionProvider` + Expense/Goal/Income/Lend/Notification providers)
+- `firebase_core`, `firebase_auth`, `cloud_firestore`, `google_sign_in`
+- `fl_chart` for donut/bar charts, `intl` for formatting, `speech_to_text` for voice entry, `shared_preferences` for local mode & settings injection
 
 ---
 
@@ -42,7 +44,7 @@ It tracks expenses, monthly budgets, extra income, savings goals and category an
 - **Project:** `myflutterapp-2bad8` (display name: MyFlutterApp) · **Web app:** Kharchify Web · **Android app:** `com.spendsmart.spendsmart_firebase`
 - **Auth:** Email/Password ✅ · Google sign-in ✅ (auto-provisioned web OAuth client, `localhost` + `firebaseapp.com` authorized)
 - **Firestore:** `(default)` database in `nam5`, rules from `firestore.rules` deployed (each user only touches `users/{uid}/**`)
-- **Storage:** avatar upload needs the default bucket — the project is on the **Spark (free) plan**, so upgrade to **Blaze** in the console once if you want photo uploads.
+- **Storage:** not used — profile photo upload was removed, so no Blaze upgrade is needed.
 - **Test account:** `kharchify.demo@gmail.com` / `Kharchify123!` (delete it anytime from Authentication → Users).
 
 ## Run it now (local demo mode — no Firebase needed)
@@ -57,8 +59,7 @@ Because `lib/firebase_options.dart` holds **real** keys for `myflutterapp-2bad8`
 
 - Accounts are stored on-device in `SharedPreferences` (passwords in plain text — demo only).
 - "Continue with Google" signs in a built-in demo account: `demo.student@gmail.com` / "Demo Student".
-- Expenses, goals, incomes, notifications and settings are saved locally under `ss_local_data:<uid>:<path>`.
-- Avatar upload stores an inline data-URI image locally.
+- Expenses, goals, incomes, notifications, lend entries and settings are saved locally under `ss_local_data:<uid>:<path>`.
 - A banner on the auth screens and a badge on the Profile screen make the mode obvious.
 
 Everything below is only needed when you want real cloud sync and real Google sign-in.
@@ -94,16 +95,15 @@ users/{uid}            → settings document (profile, theme, currency, salary, 
 users/{uid}/expenses   → expense documents
 users/{uid}/goals      → savings goal documents
 users/{uid}/incomes    → extra earnings documents
+users/{uid}/lends      → lend / borrow ledger entries
 users/{uid}/notifications → alerts
 ```
 
 Every document is readable/writable only by the signed-in user whose `request.auth.uid == uid`.
 
-### 4. Enable Storage (avatars) and apply rules
+### 4. Storage (not required)
 
-1. **Build → Storage → Get started**.
-2. **Rules** tab → paste [`storage.rules`](storage.rules) → **Publish**.
-3. Avatars are uploaded to `avatars/{uid}.jpg` (max 2 MB, image content types only, publicly readable).
+Profile photo upload was removed from the app, so **Firebase Storage is not used** — the project stays on the Spark (free) plan. [`storage.rules`](storage.rules) is kept only as a reference if you re-add uploads later.
 
 ### 5. Connect Flutter with FlutterFire CLI
 
@@ -162,7 +162,6 @@ On **Android**, the app uses `GoogleSignIn.instance.initialize(serverClientId: .
 - Run `flutter run` (web or Android) — the auth screens no longer show the "Local demo mode" banner.
 - Register an account → the Profile screen badge shows **Firebase cloud sync**.
 - Add an expense → it appears in **Firestore → users/{uid}/expenses**.
-- Upload a profile photo → check **Storage → avatars/{uid}.jpg**.
 - If Firebase init ever fails (bad keys, no network, missing config), the app logs the error and falls back to local demo mode with a small warning on the Profile screen instead of crashing.
 
 ---
@@ -184,6 +183,10 @@ users/{uid}/goals/{goalId}
 
 users/{uid}/incomes/{incomeId}
   title, amount, date (ISO-8601), createdAt (ISO-8601)
+
+users/{uid}/lends/{lendId}
+  type (lend | borrow), person, amount, note, date (ISO-8601),
+  settled (bool), createdAt (ISO-8601)
 
 users/{uid}/notifications/{notificationId}
   title, body, type (budget | goal | info), createdAt (ISO-8601), read
@@ -211,33 +214,37 @@ lib/
   main.dart                 app entry (bootstrap → runApp)
   app.dart                  MultiProvider + auth binding + MaterialApp + desktop frame
   firebase_options.dart     placeholder options (overwritten by flutterfire configure)
-  models/                   Category, AppUser, Expense, Goal, IncomeEntry, AppNotification,
-                            AppSettings, finance helpers (sameMonth, incomeInMonth, budgetLimit)
+  models/                   Category, AppUser, Expense, Goal, IncomeEntry, LendEntry,
+                            AppNotification, AppSettings, finance helpers (sameMonth,
+                            incomeInMonth, budgetLimit)
   data/                     backend.dart (Firestore + Local), auth_service.dart
                             (Firebase + Local), bootstrap.dart (mode detection)
   providers/                CollectionProvider base + auth/settings/expense/goal/income/
-                            notification providers
-  core/                     app_theme.dart, formatters.dart, widgets/ (common, charts, tile)
+                            lend/notification providers
+  core/                     app_theme.dart, formatters.dart, voice_parser.dart,
+                            voice_input.dart, widgets/ (common, charts, tile)
   screens/
     auth_gate.dart          splash / login / shell switch
     auth/                   login, register, forgot password, shared scaffold & widgets
-    shell/main_shell.dart   5-tab NavigationBar + Expense FAB
+    shell/main_shell.dart   5-tab NavigationBar + Expense FAB + voice FAB
     home/                   dashboard
-    expenses/               list + add/edit form
+    expenses/               list + add/edit form (mic voice input)
     analytics/              charts & breakdowns
     goals/                  goals list + create/add-money sheets
     income/                 salary + extra earnings
+    lend/                   lend & borrow ledger
     budget/                 budget settings & category spending
-    more/                   profile, avatar, theme, currency, sign out
+    more/                   profile, theme, currency, sign out
     notifications/          alerts list
 test/
   models_test.dart          finance helpers, settings mapping, formatters
-  providers_test.dart       local auth + CRUD providers + budget alert thresholds
+  providers_test.dart       local auth + CRUD providers (incl. lend) + budget alerts
+  voice_parser_test.dart    spoken-phrase parsing (amount/title/category)
   widget_test.dart          end-to-end local-mode flows (register, expense, goals,
                             income, budget, analytics, notifications, sign-out, login)
 assets/fonts/               Plus Jakarta Sans (Regular + Italic)
 firestore.rules             per-user Firestore security rules
-storage.rules               avatar Storage rules
+storage.rules               optional Storage rules (unused — no photo upload)
 ```
 
 ---

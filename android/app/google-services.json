@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "585923361035",
+    "project_id": "myflutterapp-2bad8",
+    "storage_bucket": "myflutterapp-2bad8.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:585923361035:android:52fd49023abc8978e7ca0e",
+        "android_client_info": {
+          "package_name": "com.spendsmart.spendsmart_firebase"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDKaVQzd1x-0daKfyrYxhLKYsStVUY1LYs"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

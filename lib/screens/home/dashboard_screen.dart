@@ -16,6 +16,7 @@ import '../../providers/settings_provider.dart';
 import '../budget/budget_screen.dart';
 import '../expenses/expense_form_screen.dart';
 import '../income/income_screen.dart';
+import '../lend/lend_screen.dart';
 import '../notifications/notifications_screen.dart';
 
 class DashboardScreen extends StatelessWidget {
@@ -73,6 +74,7 @@ class DashboardScreen extends StatelessWidget {
               onBudget: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const BudgetScreen())),
               onGoals: () => onSelectTab(3),
               onAnalytics: () => onSelectTab(2),
+              onLend: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const LendScreen())),
             ),
             if (topCategories.isNotEmpty) ...[
               const SizedBox(height: 14),
@@ -297,12 +299,14 @@ class _QuickActions extends StatelessWidget {
     required this.onBudget,
     required this.onGoals,
     required this.onAnalytics,
+    required this.onLend,
   });
 
   final VoidCallback onIncome;
   final VoidCallback onBudget;
   final VoidCallback onGoals;
   final VoidCallback onAnalytics;
+  final VoidCallback onLend;
 
   @override
   Widget build(BuildContext context) {
@@ -310,6 +314,7 @@ class _QuickActions extends StatelessWidget {
       (Icons.payments_rounded, 'Income', onIncome, const Color(0xFF16A34A)),
       (Icons.savings_rounded, 'Budget', onBudget, const Color(0xFFA3B60F)),
       (Icons.flag_rounded, 'Goals', onGoals, const Color(0xFF0D9488)),
+      (Icons.handshake_rounded, 'Lend', onLend, const Color(0xFF7E22CE)),
       (Icons.pie_chart_rounded, 'Analytics', onAnalytics, const Color(0xFFCA8A04)),
     ];
     return AppCard(

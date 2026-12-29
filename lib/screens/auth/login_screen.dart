@@ -94,7 +94,10 @@ class _LoginScreenState extends State<LoginScreen> {
                     ? null
                     : () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ForgotPasswordScreen())),
                 style: compactButton,
-                child: const Text('Forgot password?'),
+                child: const Text(
+                  'Forgot password?',
+                  style: TextStyle(color: Colors.red, fontWeight: FontWeight.w600),
+                ),
               ),
             ),
             const SizedBox(height: 10),

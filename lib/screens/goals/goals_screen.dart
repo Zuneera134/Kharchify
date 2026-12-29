@@ -25,53 +25,43 @@ class GoalsScreen extends StatelessWidget {
     final theme = Theme.of(context);
     final provider = context.watch<GoalProvider>();
     final currency = context.watch<SettingsProvider>().settings.currency;
+    final muted = theme.colorScheme.onSurfaceVariant;
     return Scaffold(
-      body: SafeArea(
-        bottom: false,
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 14, 20, 120),
-          children: [
+      body: SafeArea(bottom: false, child: ListView(padding: const EdgeInsets.fromLTRB(20, 14, 20, 120), children: [
+        Row(children: [
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('Savings goals', style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
+            const SizedBox(height: 2),
+            Text('${provider.items.length} goals · ${money(provider.totalSaved, currency)} saved',
+                style: theme.textTheme.bodySmall?.copyWith(color: muted)),
+          ])),
+          FilledButton.icon(onPressed: () => _create(context), icon: const Icon(Icons.add_rounded, size: 18),
+              label: const Text('New goal'),
+              style: FilledButton.styleFrom(minimumSize: const Size(0, 44), padding: const EdgeInsets.symmetric(horizontal: 14))),
+        ]),
+        const SizedBox(height: 16),
+        if (provider.items.isNotEmpty) ...[
+          AppCard(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(children: [
-              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('Savings goals', style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
-                const SizedBox(height: 2),
-                Text('${provider.items.length} goals · ${money(provider.totalSaved, currency)} saved',
-                    style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
-              ])),
-              FilledButton.icon(
-                onPressed: () => _create(context),
-                icon: const Icon(Icons.add_rounded, size: 18),
-                label: const Text('New goal'),
-                style: FilledButton.styleFrom(minimumSize: const Size(0, 44), padding: const EdgeInsets.symmetric(horizontal: 14)),
-              ),
+              const Expanded(child: Text('Total progress', style: TextStyle(fontWeight: FontWeight.w700))),
+              const SizedBox(width: 8),
+              Flexible(child: Text('${money(provider.totalSaved, currency)} / ${money(provider.totalTarget, currency)}',
+                  textAlign: TextAlign.end, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: muted))),
             ]),
-            const SizedBox(height: 16),
-            if (provider.items.isNotEmpty) ...[
-              AppCard(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Row(children: [
-                  const Expanded(child: Text('Total progress', style: TextStyle(fontWeight: FontWeight.w700))),
-                  const SizedBox(width: 8),
-                  Flexible(child: Text('${money(provider.totalSaved, currency)} / ${money(provider.totalTarget, currency)}',
-                      textAlign: TextAlign.end, maxLines: 1, overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 12, color: theme.colorScheme.onSurfaceVariant))),
-                ]),
-                const SizedBox(height: 10),
-                MiniProgressBar(value: provider.totalTarget <= 0 ? 0 : provider.totalSaved / provider.totalTarget, height: 9),
-              ])),
-              const SizedBox(height: 14),
-            ],
-            if (!provider.isLoaded)
-              const Padding(padding: EdgeInsets.only(top: 60), child: Center(child: CircularProgressIndicator()))
-            else if (provider.items.isEmpty)
-              EmptyState(icon: Icons.flag_rounded, title: 'No goals yet',
-                  message: 'Create a savings goal and watch your progress grow.',
-                  actionLabel: 'Create goal', onAction: () => _create(context))
-            else
-              for (final goal in provider.items)
-                Padding(padding: const EdgeInsets.only(bottom: 12), child: _GoalCard(goal: goal, currency: currency)),
-          ],
-        ),
-      ),
+            const SizedBox(height: 10),
+            MiniProgressBar(value: provider.totalTarget <= 0 ? 0 : provider.totalSaved / provider.totalTarget, height: 9),
+          ])),
+          const SizedBox(height: 14),
+        ],
+        if (!provider.isLoaded)
+          const Padding(padding: EdgeInsets.only(top: 60), child: Center(child: CircularProgressIndicator()))
+        else if (provider.items.isEmpty)
+          EmptyState(icon: Icons.flag_rounded, title: 'No goals yet', message: 'Create a savings goal and watch your progress grow.',
+              actionLabel: 'Create goal', onAction: () => _create(context))
+        else
+          for (final goal in provider.items)
+            Padding(padding: const EdgeInsets.only(bottom: 12), child: _GoalCard(goal: goal, currency: currency)),
+      ])),
     );
   }
 }
@@ -144,10 +134,7 @@ class _CreateGoalSheetState extends State<_CreateGoalSheet> {
     final goals = context.read<GoalProvider>();
     final ok = await goals.createGoal(name: _name.text.trim(), emoji: _emoji, target: parseAmount(_target.text));
     if (!mounted) return;
-    if (ok) {
-      Navigator.pop(context, true);
-      return;
-    }
+    if (ok) return Navigator.pop(context, true);
     setState(() => _saving = false);
     showAppSnack(context, goals.error ?? 'Could not create goal');
   }
@@ -213,10 +200,7 @@ class _GoalSheetState extends State<_GoalSheet> {
     final ok = await addGoalSavings(goals, expenses, goal, amount);
     if (!mounted) return;
     setState(() => _busy = false);
-    if (!ok) {
-      showAppSnack(context, goals.error ?? 'Could not add money');
-      return;
-    }
+    if (!ok) return showAppSnack(context, goals.error ?? 'Could not add money');
     _amount.clear();
     if (goal.saved + amount >= goal.target) {
       await notifications.addAlert(title: 'Goal achieved 🎉', body: '"${goal.name}" is fully funded!', type: 'goal');
@@ -233,10 +217,7 @@ class _GoalSheetState extends State<_GoalSheet> {
     final goals = context.read<GoalProvider>();
     final deleted = await goals.delete(goal.id);
     if (!mounted) return;
-    if (!deleted) {
-      showAppSnack(context, goals.error ?? 'Could not delete goal');
-      return;
-    }
+    if (!deleted) return showAppSnack(context, goals.error ?? 'Could not delete goal');
     showAppSnack(context, 'Goal deleted');
     Navigator.pop(context);
   }
@@ -272,15 +253,13 @@ class _GoalSheetState extends State<_GoalSheet> {
         ]),
         const SizedBox(height: 18),
         if (goal.isCompleted)
-          Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(color: _success.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(16)),
-            child: const Row(children: [
-              Icon(Icons.emoji_events_rounded, color: _success),
-              SizedBox(width: 10),
-              Expanded(child: Text('Goal completed! This target is fully funded.', style: TextStyle(fontWeight: FontWeight.w600))),
-            ]),
-          )
+          Container(padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(color: _success.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(16)),
+              child: const Row(children: [
+                Icon(Icons.emoji_events_rounded, color: _success),
+                SizedBox(width: 10),
+                Expanded(child: Text('Goal completed! This target is fully funded.', style: TextStyle(fontWeight: FontWeight.w600))),
+              ]))
         else ...[
           Text('Add money', style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
           const SizedBox(height: 8),
@@ -288,16 +267,10 @@ class _GoalSheetState extends State<_GoalSheet> {
             Expanded(child: TextFormField(controller: _amount, keyboardType: const TextInputType.numberWithOptions(decimal: true),
                 decoration: InputDecoration(labelText: 'Amount', prefixText: currencySymbol(currency)))),
             const SizedBox(width: 10),
-            FilledButton(
-              onPressed: _busy
-                  ? null
-                  : () {
-                      final value = double.tryParse(_amount.text.trim().replaceAll(',', ''));
-                      if (value != null && value > 0) _add(goal, value, currency);
-                    },
-              style: FilledButton.styleFrom(minimumSize: const Size(0, 52)),
-              child: const Text('Add'),
-            ),
+            FilledButton(onPressed: _busy ? null : () {
+                final value = double.tryParse(_amount.text.trim().replaceAll(',', ''));
+                if (value != null && value > 0) _add(goal, value, currency);
+              }, style: FilledButton.styleFrom(minimumSize: const Size(0, 52)), child: const Text('Add')),
           ]),
           const SizedBox(height: 10),
           Wrap(spacing: 8, runSpacing: 8, children: [

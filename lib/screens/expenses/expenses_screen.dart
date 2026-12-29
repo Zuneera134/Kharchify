@@ -60,10 +60,7 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text('Expenses', style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
                 const SizedBox(height: 2),
-                Text(
-                  '${provider.items.length} records · ${money(monthTotal, currency)} this month',
-                  style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
-                ),
+                Text('${provider.items.length} records · ${money(monthTotal, currency)} this month', style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
               ]),
             ),
             Padding(
@@ -128,22 +125,13 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
             decoration: BoxDecoration(color: theme.colorScheme.error, borderRadius: BorderRadius.circular(22)),
             child: const Icon(Icons.delete_outline_rounded, color: Colors.white),
           ),
-          confirmDismiss: (_) => showConfirmDialog(
-            context,
-            title: 'Delete expense?',
-            message: 'Remove "${expense.title}" permanently?',
-            confirmLabel: 'Delete',
-            destructive: true,
-          ),
+          confirmDismiss: (_) => showConfirmDialog(context, title: 'Delete expense?', message: 'Remove "${expense.title}" permanently?', confirmLabel: 'Delete', destructive: true),
           onDismissed: (_) async {
             final provider = context.read<ExpenseProvider>();
             final deleted = await provider.delete(expense.id);
             if (context.mounted) showAppSnack(context, deleted ? 'Expense deleted' : provider.error ?? 'Could not delete expense');
           },
-          child: AppCard(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-            child: ExpenseListTile(expense: expense, currency: currency, onTap: () => _openForm(expense)),
-          ),
+          child: AppCard(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4), child: ExpenseListTile(expense: expense, currency: currency, onTap: () => _openForm(expense))),
         ),
       );
 }

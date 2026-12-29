@@ -34,26 +34,18 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
 
   bool get _isEditing => widget.expense != null;
 
-  static String _number(double value) =>
-      value == value.roundToDouble() ? value.toStringAsFixed(0) : value.toString();
+  static String _number(double value) => value == value.roundToDouble() ? value.toStringAsFixed(0) : value.toString();
 
   @override
   void initState() {
     super.initState();
     final expense = widget.expense;
-    if (expense == null) {
-      _categoryId = 'food';
-      _date = DateTime.now();
-    } else {
-      _title.text = expense.title;
-      _amount.text = _number(expense.amount);
-      _note.text = expense.note;
-      _categoryId = expense.categoryId;
-      _date = expense.date;
-    }
-    if (widget.listenOnOpen) {
-      WidgetsBinding.instance.addPostFrameCallback((_) => _startVoice());
-    }
+    _categoryId = expense?.categoryId ?? 'food';
+    _date = expense?.date ?? DateTime.now();
+    _title.text = expense?.title ?? '';
+    _amount.text = expense == null ? '' : _number(expense.amount);
+    _note.text = expense?.note ?? '';
+    if (widget.listenOnOpen) WidgetsBinding.instance.addPostFrameCallback((_) => _startVoice());
   }
 
   @override
@@ -91,7 +83,6 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
       if (!_isEditing) _categoryId = parsed.categoryId;
       _dirty = true;
     });
-    if (!mounted) return;
     final currency = context.read<SettingsProvider>().settings.currency;
     showAppSnack(context, 'Added from voice: ${money(parsed.amount, currency)} ${parsed.title}');
   }
@@ -103,20 +94,13 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
       firstDate: DateTime(2015),
       lastDate: DateTime.now().add(const Duration(days: 365)),
     );
-    if (picked == null) return;
-    setState(() {
-      _date = picked;
-      _dirty = true;
-    });
+    if (picked != null) setState(() { _date = picked; _dirty = true; });
   }
 
   Future<void> _save() async {
     FocusScope.of(context).unfocus();
     if (_saving || !(_formKey.currentState?.validate() ?? false)) return;
-    setState(() {
-      _saving = true;
-      _dirty = false;
-    });
+    setState(() { _saving = true; _dirty = false; });
     final provider = context.read<ExpenseProvider>();
     final current = widget.expense;
     final expense = Expense(
@@ -145,13 +129,11 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
   Future<void> _delete() async {
     final current = widget.expense;
     if (current == null) return;
-    final confirmed = await showConfirmDialog(
-      context,
-      title: 'Delete expense?',
-      message: 'Remove "${current.title}" permanently?',
-      confirmLabel: 'Delete',
-      destructive: true,
-    );
+    final confirmed = await showConfirmDialog(context,
+        title: 'Delete expense?',
+        message: 'Remove "${current.title}" permanently?',
+        confirmLabel: 'Delete',
+        destructive: true);
     if (!confirmed || !mounted) return;
     final provider = context.read<ExpenseProvider>();
     final deleted = await provider.delete(current.id);
@@ -174,13 +156,11 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
       onPopInvokedWithResult: (didPop, result) async {
         if (didPop) return;
         final navigator = Navigator.of(context);
-        final confirmed = await showConfirmDialog(
-          context,
-          title: 'Discard changes?',
-          message: 'Your unsaved expense will be lost.',
-          confirmLabel: 'Discard',
-          destructive: true,
-        );
+        final confirmed = await showConfirmDialog(context,
+            title: 'Discard changes?',
+            message: 'Your unsaved expense will be lost.',
+            confirmLabel: 'Discard',
+            destructive: true);
         if (!mounted) return;
         if (confirmed) {
           setState(() => _dirty = false);
@@ -191,97 +171,69 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
         appBar: AppBar(
           title: Text(_isEditing ? 'Edit expense' : 'Add expense'),
           actions: [
-            IconButton(
-              tooltip: 'Add by voice',
-              onPressed: _listening ? null : _startVoice,
-              icon: _listening
-                  ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2.2))
-                  : const Icon(Icons.mic_none_rounded),
-            ),
-            if (_isEditing)
-              IconButton(tooltip: 'Delete expense', onPressed: _delete, icon: const Icon(Icons.delete_outline_rounded)),
+            IconButton(tooltip: 'Add by voice', onPressed: _listening ? null : _startVoice,
+                icon: _listening ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2.2)) : const Icon(Icons.mic_none_rounded)),
+            if (_isEditing) IconButton(tooltip: 'Delete expense', onPressed: _delete, icon: const Icon(Icons.delete_outline_rounded)),
           ],
         ),
-        body: SafeArea(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(20, 8, 20, 40),
-            child: Form(
-              key: _formKey,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  TextFormField(
-                    controller: _amount,
-                    autofocus: !_isEditing,
-                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                    textInputAction: TextInputAction.next,
-                    onChanged: _markDirty,
-                    style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700),
-                    decoration: InputDecoration(labelText: 'Amount', prefixText: currencySymbol(currency)),
-                    validator: amountValidator,
-                  ),
-                  const SizedBox(height: 14),
-                  TextFormField(
-                    controller: _title,
-                    textCapitalization: TextCapitalization.sentences,
-                    textInputAction: TextInputAction.next,
-                    onChanged: _markDirty,
-                    decoration: const InputDecoration(
-                      labelText: 'Title',
-                      hintText: 'e.g. Lunch at the cafeteria',
-                      prefixIcon: Icon(Icons.edit_outlined),
-                    ),
-                    validator: (value) => (value == null || value.trim().isEmpty) ? 'Enter a title' : null,
-                  ),
-                  const SizedBox(height: 18),
-                  Text('Category', style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
-                  const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      for (final category in categories)
-                        ChoiceChip(
-                          avatar: Icon(category.icon, size: 16, color: category.color),
-                          label: Text(category.name.split(' ').first),
-                          selected: _categoryId == category.id,
-                          onSelected: (_) => setState(() {
-                            _categoryId = category.id;
-                            _dirty = true;
-                          }),
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: 18),
-                  Text('Date', style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
-                  const SizedBox(height: 8),
-                  AppCard(
-                    padding: EdgeInsets.zero,
-                    onTap: _pickDate,
-                    child: ListTile(
-                      leading: const Icon(Icons.calendar_month_rounded),
-                      title: Text(dateLabel(_date)),
-                      trailing: const Icon(Icons.edit_calendar_outlined, size: 20),
-                    ),
-                  ),
-                  const SizedBox(height: 18),
-                  TextFormField(
-                    controller: _note,
-                    maxLines: 3,
-                    textCapitalization: TextCapitalization.sentences,
-                    onChanged: _markDirty,
-                    decoration: const InputDecoration(labelText: 'Note (optional)', alignLabelWithHint: true),
-                  ),
-                  const SizedBox(height: 24),
-                  FilledButton(
-                    onPressed: _saving ? null : _save,
-                    child: buttonLabel(context, _saving, _isEditing ? 'Save changes' : 'Save expense'),
-                  ),
-                ],
+        body: SafeArea(child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 40),
+          child: Form(key: _formKey, child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              TextFormField(
+                controller: _amount,
+                autofocus: !_isEditing,
+                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                textInputAction: TextInputAction.next,
+                onChanged: _markDirty,
+                style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700),
+                decoration: InputDecoration(labelText: 'Amount', prefixText: currencySymbol(currency)),
+                validator: amountValidator,
               ),
-            ),
-          ),
-        ),
+              const SizedBox(height: 14),
+              TextFormField(
+                controller: _title,
+                textCapitalization: TextCapitalization.sentences,
+                textInputAction: TextInputAction.next,
+                onChanged: _markDirty,
+                decoration: const InputDecoration(labelText: 'Title', hintText: 'e.g. Lunch at the cafeteria', prefixIcon: Icon(Icons.edit_outlined)),
+                validator: (value) => (value == null || value.trim().isEmpty) ? 'Enter a title' : null,
+              ),
+              const SizedBox(height: 18),
+              Text('Category', style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+              const SizedBox(height: 8),
+              Wrap(spacing: 8, runSpacing: 8, children: [
+                for (final category in categories)
+                  ChoiceChip(
+                    avatar: Icon(category.icon, size: 16, color: category.color),
+                    label: Text(category.name.split(' ').first),
+                    selected: _categoryId == category.id,
+                    onSelected: (_) => setState(() { _categoryId = category.id; _dirty = true; }),
+                  ),
+              ]),
+              const SizedBox(height: 18),
+              Text('Date', style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+              const SizedBox(height: 8),
+              AppCard(padding: EdgeInsets.zero, onTap: _pickDate, child: ListTile(
+                leading: const Icon(Icons.calendar_month_rounded),
+                title: Text(dateLabel(_date)),
+                trailing: const Icon(Icons.edit_calendar_outlined, size: 20),
+              )),
+              const SizedBox(height: 18),
+              TextFormField(
+                controller: _note,
+                maxLines: 3,
+                textCapitalization: TextCapitalization.sentences,
+                onChanged: _markDirty,
+                decoration: const InputDecoration(labelText: 'Note (optional)', alignLabelWithHint: true),
+              ),
+              const SizedBox(height: 24),
+              FilledButton(onPressed: _saving ? null : _save,
+                  child: buttonLabel(context, _saving, _isEditing ? 'Save changes' : 'Save expense')),
+            ],
+          )),
+        )),
       ),
     );
   }

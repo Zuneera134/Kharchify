@@ -37,11 +37,9 @@ class MoreScreen extends StatelessWidget {
   }
 
   Future<void> _signOut(BuildContext context) async {
-    final confirmed = await showConfirmDialog(context,
-        title: 'Sign out?',
+    final confirmed = await showConfirmDialog(context, title: 'Sign out?',
         message: 'You can sign back in anytime — your data stays in your account.',
-        confirmLabel: 'Sign out',
-        destructive: true);
+        confirmLabel: 'Sign out', destructive: true);
     if (!confirmed || !context.mounted) return;
     final auth = context.read<AuthProvider>();
     if (!await auth.signOut() && context.mounted) showAppSnack(context, auth.error ?? 'Sign out failed');
@@ -63,9 +61,7 @@ class MoreScreen extends StatelessWidget {
     Widget section(String text) => Padding(padding: const EdgeInsets.only(top: 22, bottom: 8),
         child: Text(text, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)));
     Widget tile(IconData icon, String title, String sub, Widget screen) => ListTile(
-      leading: Icon(icon),
-      title: Text(title),
-      subtitle: Text(sub),
+      leading: Icon(icon), title: Text(title), subtitle: Text(sub),
       trailing: const Icon(Icons.chevron_right_rounded),
       onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => screen)),
     );
@@ -77,36 +73,31 @@ class MoreScreen extends StatelessWidget {
           Text('Profile & settings', style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
           const SizedBox(height: 16),
           AppCard(
-            child: Row(
-              children: [
-                AppAvatar(photoUrl: settings.photoUrl, name: name, radius: 30),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(name, maxLines: 1, overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
-                      const SizedBox(height: 2),
-                      Text(settings.email.isNotEmpty ? settings.email : (auth.user?.email ?? ''),
-                          maxLines: 1, overflow: TextOverflow.ellipsis,
-                          style: TextStyle(fontSize: 12, color: theme.colorScheme.onSurfaceVariant)),
-                      const SizedBox(height: 6),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                        decoration: BoxDecoration(
-                          color: badgeBg.withValues(alpha: isDark ? 0.2 : 0.22),
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: Text(cloud ? 'Firebase cloud sync' : 'Local demo mode',
-                            style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: badgeText)),
-                      ),
-                    ],
+            child: Row(children: [
+              AppAvatar(photoUrl: settings.photoUrl, name: name, radius: 30),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(name, maxLines: 1, overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+                  const SizedBox(height: 2),
+                  Text(settings.email.isNotEmpty ? settings.email : (auth.user?.email ?? ''),
+                      maxLines: 1, overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 12, color: theme.colorScheme.onSurfaceVariant)),
+                  const SizedBox(height: 6),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    decoration: BoxDecoration(
+                      color: badgeBg.withValues(alpha: isDark ? 0.2 : 0.22),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Text(cloud ? 'Firebase cloud sync' : 'Local demo mode',
+                        style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: badgeText)),
                   ),
-                ),
-                IconButton(tooltip: 'Edit name', onPressed: () => _editName(context), icon: const Icon(Icons.edit_outlined)),
-              ],
-            ),
+                ]),
+              ),
+              IconButton(tooltip: 'Edit name', onPressed: () => _editName(context), icon: const Icon(Icons.edit_outlined)),
+            ]),
           ),
           if (bootstrap.initError != null && !cloud)
             Padding(padding: const EdgeInsets.only(top: 10),

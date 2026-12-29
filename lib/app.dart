@@ -45,25 +45,19 @@ class _AppRoot extends StatefulWidget {
 }
 
 class _AppRootState extends State<_AppRoot> {
-  late final AppBootstrap _bootstrap;
   late final AuthProvider _auth;
   late final SettingsProvider _settings;
   late final ExpenseProvider _expenses;
-  late final GoalProvider _goals;
   late final IncomeProvider _incomes;
-  late final NotificationProvider _notifications;
   String? _boundUid;
 
   @override
   void initState() {
     super.initState();
-    _bootstrap = context.read<AppBootstrap>();
     _auth = context.read<AuthProvider>();
     _settings = context.read<SettingsProvider>();
     _expenses = context.read<ExpenseProvider>();
-    _goals = context.read<GoalProvider>();
     _incomes = context.read<IncomeProvider>();
-    _notifications = context.read<NotificationProvider>();
     _auth.addListener(_onAuthChanged);
     _settings.addListener(_evaluateBudget);
     _expenses.addListener(_evaluateBudget);
@@ -80,6 +74,7 @@ class _AppRootState extends State<_AppRoot> {
     super.dispose();
   }
 
+  // Binds every provider to the signed-in user's data store.
   void _onAuthChanged() {
     final user = _auth.user;
     if (user?.uid == _boundUid) return;
@@ -90,37 +85,43 @@ class _AppRootState extends State<_AppRoot> {
   Future<void> _bind(AppUser? user) async {
     final uid = user?.uid;
     if (uid == null) {
-      _settings.bind(null, null);
-      _expenses.bind(null);
-      _goals.bind(null);
-      _incomes.bind(null);
-      _notifications.bind(null);
+      _unbindAll();
       return;
     }
     try {
-      final backend = await _bootstrap.backendFor(uid);
+      final backend = await context.read<AppBootstrap>().backendFor(uid);
       if (!mounted || _boundUid != uid) return;
-      _settings.bind(backend, user);
-      _expenses.bind(backend);
-      _goals.bind(backend);
-      _incomes.bind(backend);
-      _notifications.bind(backend);
+      context.read<SettingsProvider>().bind(backend, user);
+      context.read<ExpenseProvider>().bind(backend);
+      context.read<GoalProvider>().bind(backend);
+      context.read<IncomeProvider>().bind(backend);
+      context.read<NotificationProvider>().bind(backend);
     } catch (error) {
       debugPrint('Could not open user data: $error');
     }
   }
 
+  void _unbindAll() {
+    context.read<SettingsProvider>().bind(null, null);
+    context.read<ExpenseProvider>().bind(null);
+    context.read<GoalProvider>().bind(null);
+    context.read<IncomeProvider>().bind(null);
+    context.read<NotificationProvider>().bind(null);
+  }
+
+  // Raises budget alerts when spending, income or settings change.
   void _evaluateBudget() {
-    if (!_settings.isLoaded || !_expenses.isLoaded || !_incomes.isLoaded) return;
+    final settings = context.read<SettingsProvider>();
+    final expenses = context.read<ExpenseProvider>();
+    final incomes = context.read<IncomeProvider>();
+    if (!settings.isLoaded || !expenses.isLoaded || !incomes.isLoaded) return;
     final now = DateTime.now();
-    final settings = _settings.settings;
-    final limit = budgetLimit(settings, _incomes.items, now);
     unawaited(
-      _notifications.evaluateBudgetAlert(
-        spent: _expenses.totalForMonth(now),
-        limit: limit,
-        currency: settings.currency,
-        enabled: settings.budgetAlerts,
+      context.read<NotificationProvider>().evaluateBudgetAlert(
+        spent: expenses.totalForMonth(now),
+        limit: budgetLimit(settings.settings, incomes.items, now),
+        currency: settings.settings.currency,
+        enabled: settings.settings.budgetAlerts,
         now: now,
       ),
     );
@@ -137,8 +138,8 @@ class _AppRootState extends State<_AppRoot> {
       themeMode: themeMode,
       home: const AuthGate(),
       builder: (context, child) {
-        final width = MediaQuery.sizeOf(context).width;
-        if (width <= 600) return child ?? const SizedBox.shrink();
+        // Keeps the app phone-shaped on wide screens.
+        if (MediaQuery.sizeOf(context).width <= 600) return child ?? const SizedBox.shrink();
         return ColoredBox(
           color: const Color(0xFF0B1F13),
           child: Center(
@@ -149,13 +150,7 @@ class _AppRootState extends State<_AppRoot> {
                 child: Container(
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(28),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.4),
-                        blurRadius: 36,
-                        offset: const Offset(0, 18),
-                      ),
-                    ],
+                    boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.4), blurRadius: 36, offset: const Offset(0, 18))],
                   ),
                   child: ClipRRect(borderRadius: BorderRadius.circular(28), child: child),
                 ),

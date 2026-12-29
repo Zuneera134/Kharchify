@@ -26,19 +26,13 @@ void main() {
   IncomeEntry earning(String id, double amount, DateTime date) =>
       IncomeEntry(id: id, title: 'Earning', amount: amount, date: date, createdAt: date);
 
-  test('budgetLimit uses auto income minus savings when autoBudget is on', () {
+  test('budgetLimit uses income minus savings in auto mode and honours manual mode', () {
     final now = DateTime(2026, 3, 15);
     final entries = [earning('a', 10000, DateTime(2026, 3, 2)), earning('b', 7000, DateTime(2026, 2, 20))];
     expect(totalMonthlyIncome(settings, entries, now), 70000);
     expect(budgetLimit(settings, entries, now), 65000);
-  });
-
-  test('budgetLimit never goes negative and honours manual mode', () {
-    final now = DateTime(2026, 3, 15);
-    final poor = settings.copyWith(salary: 1000, monthlySavings: 5000);
-    expect(budgetLimit(poor, const [], now), 0);
-    final manual = settings.copyWith(autoBudget: false);
-    expect(budgetLimit(manual, const [], now), 45000);
+    expect(budgetLimit(settings.copyWith(salary: 1000, monthlySavings: 5000), const [], now), 0);
+    expect(budgetLimit(settings.copyWith(autoBudget: false), const [], now), 45000);
   });
 
   test('sameMonth and incomeInMonth ignore other months', () {
@@ -52,22 +46,20 @@ void main() {
     expect(sameMonth(DateTime(2026, 3, 1), DateTime(2025, 3, 1)), isFalse);
   });
 
-  test('AppSettings round-trips through toMap/fromMap', () {
+  test('AppSettings round-trips through toMap/fromMap and fills missing fields', () {
     final restored = AppSettings.fromMap(settings.toMap(), AppSettings.defaults(null));
     expect(restored.name, 'Ali');
     expect(restored.salary, 60000);
     expect(restored.autoBudget, isTrue);
     expect(restored.monthlySavings, 5000);
     expect(restored.jobTitle, 'Developer');
-  });
 
-  test('AppSettings.fromMap fills missing fields from the fallback', () {
     final fallback = AppSettings.defaults(const AppUser(uid: 'u1', email: 'sara@example.com', name: 'Sara'));
-    final restored = AppSettings.fromMap({'themeMode': 'dark'}, fallback);
-    expect(restored.name, 'Sara');
-    expect(restored.email, 'sara@example.com');
-    expect(restored.currency, 'PKR');
-    expect(restored.themeMode, 'dark');
+    final sparse = AppSettings.fromMap({'themeMode': 'dark'}, fallback);
+    expect(sparse.name, 'Sara');
+    expect(sparse.email, 'sara@example.com');
+    expect(sparse.currency, 'PKR');
+    expect(sparse.themeMode, 'dark');
   });
 
   test('Expense and Goal map parsing handles missing fields', () {

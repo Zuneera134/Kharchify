@@ -27,15 +27,11 @@ class GoalProvider extends CollectionProvider<Goal> {
     return await add(goal.toMap()) != null;
   }
 
-  Future<bool> addSavings(Goal goal, double amount) {
-    final updated = goal.copyWith(saved: goal.saved + amount);
-    return update(goal.id, updated.toMap());
-  }
+  Future<bool> addSavings(Goal goal, double amount) => update(goal.id, goal.copyWith(saved: goal.saved + amount).toMap());
 }
 
-/// Adds money to a goal and records a matching expense, so the cash that was
-/// set aside shows up in the monthly budget (spent) instead of quietly
-/// vanishing from it.
+// Adds money to a goal and records a matching expense so it also counts
+// against the monthly budget.
 Future<bool> addGoalSavings(GoalProvider goals, ExpenseProvider expenses, Goal goal, double amount) async {
   if (!await goals.addSavings(goal, amount)) return false;
   await expenses.add(

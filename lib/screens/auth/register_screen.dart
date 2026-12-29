@@ -37,8 +37,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
     final ok = await auth.register(_name.text, _email.text, _password.text);
     if (!mounted) return;
     if (ok) {
-      // Account is created — sign out and land back on the sign-in screen so
-      // the user signs in with the new credentials.
+      // Sign out and return to the sign-in screen so the user can log in
+      // with the new credentials.
       await auth.signOut();
       if (!mounted) return;
       final messenger = ScaffoldMessenger.of(context);
@@ -98,26 +98,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
               obscureText: _obscure,
               textInputAction: TextInputAction.done,
               onFieldSubmitted: (_) => _register(),
-              decoration: const InputDecoration(
-                labelText: 'Confirm password',
-                prefixIcon: Icon(Icons.lock_outline_rounded),
-              ),
+              decoration: const InputDecoration(labelText: 'Confirm password', prefixIcon: Icon(Icons.lock_outline_rounded)),
               validator: (value) => value != _password.text ? 'Passwords do not match' : null,
             ),
             const SizedBox(height: 14),
-            FilledButton(
-              onPressed: auth.busy ? null : _register,
-              child: auth.busy
-                  ? SizedBox(
-                      width: 20,
-                      height: 20,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2.4,
-                        color: Theme.of(context).colorScheme.onPrimary,
-                      ),
-                    )
-                  : const Text('Create account'),
-            ),
+            FilledButton(onPressed: auth.busy ? null : _register, child: buttonLabel(context, auth.busy, 'Create account')),
           ],
         ),
       ),

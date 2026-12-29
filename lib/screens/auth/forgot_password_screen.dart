@@ -32,9 +32,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     showAppSnack(
       context,
       ok
-          ? (auth.isCloud
-                ? 'Password reset link sent to ${_email.text.trim()}.'
-                : 'Local mode: use the password you registered with.')
+          ? (auth.isCloud ? 'Password reset link sent to ${_email.text.trim()}.' : 'Local mode: use the password you registered with.')
           : auth.error ?? 'Could not send reset email',
     );
   }
@@ -60,19 +58,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
               validator: validateEmail,
             ),
             const SizedBox(height: 14),
-            FilledButton(
-              onPressed: auth.busy ? null : _send,
-              child: auth.busy
-                  ? SizedBox(
-                      width: 20,
-                      height: 20,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2.4,
-                        color: Theme.of(context).colorScheme.onPrimary,
-                      ),
-                    )
-                  : const Text('Send reset link'),
-            ),
+            FilledButton(onPressed: auth.busy ? null : _send, child: buttonLabel(context, auth.busy, 'Send reset link')),
           ],
         ),
       ),

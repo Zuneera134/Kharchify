@@ -15,9 +15,7 @@ class NotificationsScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Notifications'),
-        actions: [
-          if (provider.unreadCount > 0) TextButton(onPressed: provider.markAllRead, child: const Text('Mark all read')),
-        ],
+        actions: [if (provider.unreadCount > 0) TextButton(onPressed: provider.markAllRead, child: const Text('Mark all read'))],
       ),
       body: !provider.isLoaded
           ? const Center(child: CircularProgressIndicator())
@@ -42,57 +40,25 @@ class NotificationsScreen extends StatelessWidget {
                   padding: const EdgeInsets.all(14),
                   color: notification.read ? null : theme.colorScheme.primary.withValues(alpha: 0.06),
                   onTap: () => provider.markRead(notification),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Container(
-                        width: 40,
-                        height: 40,
-                        decoration: BoxDecoration(color: color.withValues(alpha: 0.14), shape: BoxShape.circle),
-                        child: Icon(icon, color: color, size: 20),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: Text(
-                                    notification.title,
-                                    style: TextStyle(fontWeight: notification.read ? FontWeight.w600 : FontWeight.w800),
-                                  ),
-                                ),
-                                if (!notification.read)
-                                  Container(
-                                    width: 8,
-                                    height: 8,
-                                    decoration: BoxDecoration(color: theme.colorScheme.primary, shape: BoxShape.circle),
-                                  ),
-                              ],
-                            ),
-                            const SizedBox(height: 3),
-                            Text(
-                              notification.body,
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                color: theme.colorScheme.onSurfaceVariant,
-                                height: 1.4,
-                              ),
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              timeLabel(notification.createdAt),
-                              style: TextStyle(
-                                fontSize: 11,
-                                color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.8),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
+                  child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Container(width: 40, height: 40, decoration: BoxDecoration(color: color.withValues(alpha: 0.14), shape: BoxShape.circle), child: Icon(icon, color: color, size: 20)),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Row(children: [
+                          Expanded(
+                            child: Text(notification.title, style: TextStyle(fontWeight: notification.read ? FontWeight.w600 : FontWeight.w800)),
+                          ),
+                          if (!notification.read)
+                            Container(width: 8, height: 8, decoration: BoxDecoration(color: theme.colorScheme.primary, shape: BoxShape.circle)),
+                        ]),
+                        const SizedBox(height: 3),
+                        Text(notification.body, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant, height: 1.4)),
+                        const SizedBox(height: 4),
+                        Text(timeLabel(notification.createdAt), style: TextStyle(fontSize: 11, color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.8))),
+                      ]),
+                    ),
+                  ]),
                 );
               },
             ),

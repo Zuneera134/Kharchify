@@ -28,11 +28,11 @@ class Expense {
 
   factory Expense.fromMap(String id, Map<String, dynamic> map) => Expense(
     id: id,
-    title: (map['title'] as String?) ?? 'Expense',
-    categoryId: (map['categoryId'] as String?) ?? 'other',
+    title: map['title'] ?? 'Expense',
+    categoryId: map['categoryId'] ?? 'other',
     amount: (map['amount'] as num?)?.toDouble() ?? 0,
-    date: DateTime.tryParse((map['date'] as String?) ?? '') ?? DateTime.now(),
-    note: (map['note'] as String?) ?? '',
-    createdAt: DateTime.tryParse((map['createdAt'] as String?) ?? '') ?? DateTime.now(),
+    date: DateTime.tryParse(map['date'] ?? '') ?? DateTime.now(),
+    note: map['note'] ?? '',
+    createdAt: DateTime.tryParse(map['createdAt'] ?? '') ?? DateTime.now(),
   );
 }

@@ -13,10 +13,8 @@ const currencies = <CurrencyOption>[
   CurrencyOption('EUR', '€', 'Euro'),
 ];
 
-String currencySymbol(String code) =>
-    currencies.firstWhere((c) => c.code == code, orElse: () => currencies.first).symbol;
+String currencySymbol(String code) => currencies.firstWhere((c) => c.code == code, orElse: () => currencies.first).symbol;
 
-/// Simple, forgiving email check: something@domain.tld
 final _emailPattern = RegExp(r'^[\w.+-]+@[\w-]+\.[\w.-]{2,}$');
 
 String? validateEmail(String? value) {
@@ -26,7 +24,6 @@ String? validateEmail(String? value) {
   return null;
 }
 
-/// Sign-up password policy: 8+ chars with upper, lower and a digit.
 String? validatePassword(String? value) {
   final password = value ?? '';
   if (password.length < 8) return 'Use at least 8 characters';
@@ -36,13 +33,10 @@ String? validatePassword(String? value) {
   return null;
 }
 
-/// Display-only currency formatting: values are never converted.
 String money(double value, String code, {bool compact = false}) {
   final symbol = currencySymbol(code);
   if (compact && value.abs() >= 1000) {
-    final short = value.abs() >= 1000000
-        ? '${(value / 1000000).toStringAsFixed(1)}M'
-        : '${(value / 1000).toStringAsFixed(1)}K';
+    final short = value.abs() >= 1000000 ? '${(value / 1000000).toStringAsFixed(1)}M' : '${(value / 1000).toStringAsFixed(1)}K';
     return '$symbol$short';
   }
   final digits = value == value.roundToDouble() ? 0 : 2;
@@ -56,8 +50,7 @@ String monthLabel(DateTime date) => DateFormat('MMMM yyyy').format(date);
 String timeLabel(DateTime date) => DateFormat('d MMM, h:mm a').format(date);
 
 String greeting(DateTime now) {
-  final hour = now.hour;
-  if (hour < 12) return 'Good morning';
-  if (hour < 17) return 'Good afternoon';
+  if (now.hour < 12) return 'Good morning';
+  if (now.hour < 17) return 'Good afternoon';
   return 'Good evening';
 }

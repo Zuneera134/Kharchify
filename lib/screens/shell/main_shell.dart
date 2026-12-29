@@ -7,8 +7,7 @@ import '../goals/goals_screen.dart';
 import '../home/dashboard_screen.dart';
 import '../more/more_screen.dart';
 
-/// Bottom-navigation shell. IndexedStack keeps each tab's scroll/search state
-/// alive while switching between them.
+// Bottom navigation shell; IndexedStack keeps each tab's state alive.
 class MainShell extends StatefulWidget {
   const MainShell({super.key});
 
@@ -42,17 +41,13 @@ class _MainShellState extends State<MainShell> {
                 FloatingActionButton.small(
                   heroTag: 'voiceExpense',
                   tooltip: 'Add by voice',
-                  onPressed: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (_) => const ExpenseFormScreen(listenOnOpen: true)),
-                  ),
+                  onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ExpenseFormScreen(listenOnOpen: true))),
                   child: const Icon(Icons.mic_rounded),
                 ),
                 const SizedBox(width: 12),
                 FloatingActionButton.extended(
                   heroTag: 'addExpense',
-                  onPressed: () =>
-                      Navigator.push(context, MaterialPageRoute(builder: (_) => const ExpenseFormScreen())),
+                  onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ExpenseFormScreen())),
                   icon: const Icon(Icons.add_rounded),
                   label: const Text('Expense'),
                 ),
@@ -63,26 +58,10 @@ class _MainShellState extends State<MainShell> {
         onDestinationSelected: _select,
         destinations: const [
           NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home_rounded), label: 'Home'),
-          NavigationDestination(
-            icon: Icon(Icons.receipt_long_outlined),
-            selectedIcon: Icon(Icons.receipt_long_rounded),
-            label: 'Expenses',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.pie_chart_outline_rounded),
-            selectedIcon: Icon(Icons.pie_chart_rounded),
-            label: 'Analytics',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.flag_outlined),
-            selectedIcon: Icon(Icons.flag_rounded),
-            label: 'Goals',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.grid_view_outlined),
-            selectedIcon: Icon(Icons.grid_view_rounded),
-            label: 'More',
-          ),
+          NavigationDestination(icon: Icon(Icons.receipt_long_outlined), selectedIcon: Icon(Icons.receipt_long_rounded), label: 'Expenses'),
+          NavigationDestination(icon: Icon(Icons.pie_chart_outline_rounded), selectedIcon: Icon(Icons.pie_chart_rounded), label: 'Analytics'),
+          NavigationDestination(icon: Icon(Icons.flag_outlined), selectedIcon: Icon(Icons.flag_rounded), label: 'Goals'),
+          NavigationDestination(icon: Icon(Icons.grid_view_outlined), selectedIcon: Icon(Icons.grid_view_rounded), label: 'More'),
         ],
       ),
     );

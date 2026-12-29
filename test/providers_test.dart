@@ -32,7 +32,6 @@ void main() {
 
       await auth.signOut();
       expect(auth.currentUser, isNull);
-
       expect(() => auth.signIn('ali@example.com', 'wrong-pass'), throwsA(isA<AuthException>()));
       final signedIn = await auth.signIn('ali@example.com', 'secret1');
       expect(signedIn?.name, 'Ali');
@@ -41,7 +40,6 @@ void main() {
       final google = await auth.signInWithGoogle();
       expect(google?.email, 'demo.student@gmail.com');
       expect(google?.name, 'Demo Student');
-
       await expectLater(auth.register('Ali', 'ali@example.com', 'secret1'), throwsA(isA<AuthException>()));
     });
 
@@ -53,9 +51,8 @@ void main() {
 
   group('Local mode providers', () {
     test('settings provider persists and streams changes', () async {
-      final backend = LocalBackend('u1', prefs);
       final settings = SettingsProvider();
-      settings.bind(backend, null);
+      settings.bind(LocalBackend('u1', prefs), null);
       await pumpEventQueue();
       expect(settings.isLoaded, isTrue);
       expect(settings.settings.currency, 'PKR');
@@ -73,39 +70,19 @@ void main() {
     });
 
     test('expense provider supports add, update, delete, filter and totals', () async {
-      final backend = LocalBackend('u1', prefs);
       final expenses = ExpenseProvider();
-      expenses.bind(backend);
+      expenses.bind(LocalBackend('u1', prefs));
       await pumpEventQueue();
       expect(expenses.isLoaded, isTrue);
       expect(expenses.items, isEmpty);
 
       final now = DateTime.now();
       final id = await expenses.add(
-        Expense(
-          id: '',
-          title: 'Lunch',
-          categoryId: 'food',
-          amount: 500,
-          date: now,
-          note: 'cafeteria',
-          createdAt: now,
-        ).toMap(),
+        Expense(id: '', title: 'Lunch', categoryId: 'food', amount: 500, date: now, note: 'cafeteria', createdAt: now).toMap(),
       );
-      expect(id, isNotNull);
-      await pumpEventQueue();
-
       final id2 = await expenses.add(
-        Expense(
-          id: '',
-          title: 'Bus card',
-          categoryId: 'transport',
-          amount: 250,
-          date: now.subtract(const Duration(days: 2)),
-          createdAt: now,
-        ).toMap(),
+        Expense(id: '', title: 'Bus card', categoryId: 'transport', amount: 250, date: now.subtract(const Duration(days: 2)), createdAt: now).toMap(),
       );
-      expect(id2, isNotNull);
       await pumpEventQueue();
 
       expect(expenses.items.length, 2);
@@ -117,15 +94,7 @@ void main() {
       expect(expenses.filter(query: 'cafeteria').length, 1);
       expect(expenses.last7Days(now).reduce((a, b) => a + b), 750);
 
-      final updated = Expense(
-        id: id!,
-        title: 'Lunch with friends',
-        categoryId: 'fun',
-        amount: 800,
-        date: now,
-        note: '',
-        createdAt: now,
-      );
+      final updated = Expense(id: id!, title: 'Lunch with friends', categoryId: 'fun', amount: 800, date: now, createdAt: now);
       expect(await expenses.update(id, updated.toMap()), isTrue);
       await pumpEventQueue();
       expect(expenses.items.first.amount, 800);
@@ -146,10 +115,9 @@ void main() {
 
       expect(await goals.createGoal(name: 'Laptop', emoji: '💻', target: 1000), isTrue);
       await pumpEventQueue();
-      final goal = goals.items.single;
-      expect(goal.progress, 0);
+      expect(goals.items.single.progress, 0);
 
-      expect(await goals.addSavings(goal, 400), isTrue);
+      expect(await goals.addSavings(goals.items.single, 400), isTrue);
       await pumpEventQueue();
       expect(goals.items.single.saved, 400);
       expect(goals.totalSaved, 400);
@@ -172,9 +140,7 @@ void main() {
 
       expect(await goals.createGoal(name: 'Laptop', emoji: '💻', target: 1000), isTrue);
       await pumpEventQueue();
-      final goal = goals.items.single;
-
-      expect(await addGoalSavings(goals, expenses, goal, 400), isTrue);
+      expect(await addGoalSavings(goals, expenses, goals.items.single, 400), isTrue);
       await pumpEventQueue();
 
       expect(goals.items.single.saved, 400);
@@ -185,18 +151,17 @@ void main() {
     });
 
     test('notification provider raises budget alerts once per threshold', () async {
-      final backend = LocalBackend('u3', prefs);
       final notifications = NotificationProvider();
-      notifications.bind(backend);
+      notifications.bind(LocalBackend('u3', prefs));
       await pumpEventQueue();
 
       final now = DateTime.now();
-      Future<void> evaluate(double spent) async {
-        await notifications.evaluateBudgetAlert(spent: spent, limit: 4000, currency: 'USD', enabled: true, now: now);
+      Future<void> evaluate(double spent, {bool enabled = true}) async {
+        await notifications.evaluateBudgetAlert(spent: spent, limit: 4000, currency: 'USD', enabled: enabled, now: now);
         await pumpEventQueue();
       }
 
-      await evaluate(0); // baseline
+      await evaluate(0); // baseline only
       expect(notifications.items, isEmpty);
 
       await evaluate(2100);
@@ -204,7 +169,7 @@ void main() {
       expect(notifications.items.first.title, '50% of budget used');
       expect(notifications.unreadCount, 1);
 
-      await evaluate(2400); // still in the same band: no duplicate alert
+      await evaluate(2400); // same band: no duplicate alert
       expect(notifications.items.length, 1);
 
       await evaluate(4400); // jumps past 80% and 100%
@@ -219,8 +184,7 @@ void main() {
       await pumpEventQueue();
       expect(notifications.unreadCount, 0);
 
-      await notifications.evaluateBudgetAlert(spent: 9000, limit: 4000, currency: 'USD', enabled: false, now: now);
-      await pumpEventQueue();
+      await evaluate(9000, enabled: false);
       expect(notifications.items.length, 2);
     });
 
@@ -228,8 +192,7 @@ void main() {
       final bootstrap = AppBootstrap.local(prefs);
       expect(bootstrap.cloud, isFalse);
       expect(bootstrap.authService, isA<LocalAuthService>());
-      final backend = await bootstrap.backendFor('local:a@b.com');
-      expect(backend, isA<LocalBackend>());
+      expect(await bootstrap.backendFor('local:a@b.com'), isA<LocalBackend>());
     });
   });
 }

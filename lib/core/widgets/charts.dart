@@ -12,13 +12,7 @@ class ChartSlice {
 }
 
 class DonutChart extends StatelessWidget {
-  const DonutChart({
-    super.key,
-    required this.slices,
-    required this.centerValue,
-    required this.centerLabel,
-    this.size = 170,
-  });
+  const DonutChart({super.key, required this.slices, required this.centerValue, required this.centerLabel, this.size = 170});
 
   final List<ChartSlice> slices;
   final String centerValue;
@@ -73,12 +67,11 @@ class SimpleBarChart extends StatelessWidget {
     final theme = Theme.of(context);
     final barColor = color ?? theme.colorScheme.primary;
     final highest = values.isEmpty ? 0.0 : values.reduce(math.max);
-    final maxY = highest <= 0 ? 1.0 : highest * 1.2;
     return SizedBox(
       height: height,
       child: BarChart(
         BarChartData(
-          maxY: maxY,
+          maxY: highest <= 0 ? 1.0 : highest * 1.2,
           minY: 0,
           alignment: BarChartAlignment.spaceAround,
           gridData: const FlGridData(show: false),
@@ -94,15 +87,10 @@ class SimpleBarChart extends StatelessWidget {
                 reservedSize: 26,
                 getTitlesWidget: (value, meta) {
                   final index = value.toInt();
-                  if (index < 0 || index >= labels.length) {
-                    return const SizedBox.shrink();
-                  }
+                  if (index < 0 || index >= labels.length) return const SizedBox.shrink();
                   return SideTitleWidget(
                     meta: meta,
-                    child: Text(
-                      labels[index],
-                      style: TextStyle(fontSize: 10, color: theme.colorScheme.onSurfaceVariant),
-                    ),
+                    child: Text(labels[index], style: TextStyle(fontSize: 10, color: theme.colorScheme.onSurfaceVariant)),
                   );
                 },
               ),

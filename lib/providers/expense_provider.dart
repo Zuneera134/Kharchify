@@ -31,10 +31,9 @@ class ExpenseProvider extends CollectionProvider<Expense> {
     return totals;
   }
 
-  /// Totals for the last seven days, oldest first (index 6 is today).
+  // Totals for the last seven days, oldest first (index 6 is today).
   List<double> last7Days(DateTime now) {
-    final today = DateTime(now.year, now.month, now.day);
-    final start = today.subtract(const Duration(days: 6));
+    final start = DateTime(now.year, now.month, now.day).subtract(const Duration(days: 6));
     final days = List<double>.filled(7, 0);
     for (final expense in items) {
       final day = DateTime(expense.date.year, expense.date.month, expense.date.day);

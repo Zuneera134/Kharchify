@@ -35,21 +35,12 @@ class NotificationProvider extends CollectionProvider<AppNotification> {
     }
   }
 
-  Future<bool> addAlert({required String title, required String body, String type = 'info'}) {
-    final alert = AppNotification(id: '', title: title, body: body, type: type, createdAt: DateTime.now(), read: false);
-    return add(alert.toMap()).then((id) => id != null);
-  }
+  Future<bool> addAlert({required String title, required String body, String type = 'info'}) =>
+      add(AppNotification(id: '', title: title, body: body, type: type, createdAt: DateTime.now(), read: false).toMap()).then((id) => id != null);
 
-  /// Adds a notification when spending crosses 50%, 80% or 100% of the
-  /// monthly budget. The first evaluation per month only records the baseline
-  /// so existing data does not spam alerts on app start.
-  Future<void> evaluateBudgetAlert({
-    required double spent,
-    required double limit,
-    required String currency,
-    required bool enabled,
-    required DateTime now,
-  }) async {
+  // Notifies once per threshold (50/80/100%) each month; the first run only
+  // records the baseline so old data does not spam alerts on app start.
+  Future<void> evaluateBudgetAlert({required double spent, required double limit, required String currency, required bool enabled, required DateTime now}) async {
     final key = '${now.year}-${now.month}';
     if (_monthKey != key) {
       _monthKey = key;
@@ -75,9 +66,7 @@ class NotificationProvider extends CollectionProvider<AppNotification> {
     }
     if (crossed == null) return;
     final title = crossed >= 100 ? 'Budget exceeded' : '$crossed% of budget used';
-    final body =
-        'You have spent ${money(spent, currency)} of your '
-        '${money(limit, currency)} monthly budget.';
+    final body = 'You have spent ${money(spent, currency)} of your ${money(limit, currency)} monthly budget.';
     await addAlert(title: title, body: body, type: 'budget');
   }
 }

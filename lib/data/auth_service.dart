@@ -40,9 +40,7 @@ String authErrorMessage(Object error) {
         return error.message ?? 'Authentication failed.';
     }
   }
-  if (error is GoogleSignInException) {
-    return 'Google sign-in was cancelled or unavailable.';
-  }
+  if (error is GoogleSignInException) return 'Google sign-in was cancelled or unavailable.';
   return 'Something went wrong. Please try again.';
 }
 
@@ -58,18 +56,14 @@ abstract class AuthService {
 }
 
 class FirebaseAuthService implements AuthService {
-  FirebaseAuthService();
-
   final FirebaseAuth _auth = FirebaseAuth.instance;
   bool _googleReady = false;
 
   @override
   bool get isCloud => true;
 
-  AppUser? _map(User? user) {
-    if (user == null) return null;
-    return AppUser(uid: user.uid, email: user.email ?? '', name: user.displayName ?? '', photoUrl: user.photoURL);
-  }
+  AppUser? _map(User? user) =>
+      user == null ? null : AppUser(uid: user.uid, email: user.email ?? '', name: user.displayName ?? '', photoUrl: user.photoURL);
 
   @override
   Stream<AppUser?> authStateChanges() => _auth.authStateChanges().map(_map);
@@ -87,9 +81,7 @@ class FirebaseAuthService implements AuthService {
   Future<AppUser?> register(String name, String email, String password) async {
     final cred = await _auth.createUserWithEmailAndPassword(email: email, password: password);
     await cred.user?.updateDisplayName(name);
-    return _map(cred.user) == null
-        ? null
-        : AppUser(uid: cred.user!.uid, email: cred.user!.email ?? email, name: name, photoUrl: cred.user!.photoURL);
+    return _map(cred.user) == null ? null : AppUser(uid: cred.user!.uid, email: cred.user!.email ?? email, name: name, photoUrl: cred.user!.photoURL);
   }
 
   @override
@@ -105,11 +97,8 @@ class FirebaseAuthService implements AuthService {
       _googleReady = true;
     }
     final account = await google.authenticate();
-    final idToken = account.authentication.idToken;
-    if (idToken == null) {
-      throw const AuthException('Google did not return an ID token.');
-    }
-    final cred = await _auth.signInWithCredential(GoogleAuthProvider.credential(idToken: idToken));
+    if (account.authentication.idToken == null) throw const AuthException('Google did not return an ID token.');
+    final cred = await _auth.signInWithCredential(GoogleAuthProvider.credential(idToken: account.authentication.idToken));
     return _map(cred.user);
   }
 
@@ -120,8 +109,7 @@ class FirebaseAuthService implements AuthService {
   Future<void> signOut() => _auth.signOut();
 }
 
-/// Local demo accounts stored in SharedPreferences. Passwords are stored in
-/// plain text on the device — this mode is for demos only, not production.
+// Local demo accounts saved in SharedPreferences (demo mode only).
 class LocalAuthService implements AuthService {
   LocalAuthService(this._prefs);
 
@@ -143,11 +131,8 @@ class LocalAuthService implements AuthService {
 
   Map<String, dynamic> _accounts() {
     final raw = _prefs.getString(_accountsKey);
-    if (raw == null) return {};
-    return Map<String, dynamic>.from(jsonDecode(raw) as Map);
+    return raw == null ? {} : Map<String, dynamic>.from(jsonDecode(raw) as Map);
   }
-
-  Future<void> _saveAccounts(Map<String, dynamic> accounts) => _prefs.setString(_accountsKey, jsonEncode(accounts));
 
   String _uidFor(String email) => 'local:${email.toLowerCase()}';
 
@@ -157,8 +142,7 @@ class LocalAuthService implements AuthService {
     if (email == null) return null;
     final account = _accounts()[email];
     if (account == null) return null;
-    final map = Map<String, dynamic>.from(account as Map);
-    return AppUser(uid: _uidFor(email), email: email, name: (map['name'] as String?) ?? '');
+    return AppUser(uid: _uidFor(email), email: email, name: (account['name'] as String?) ?? '');
   }
 
   Future<AppUser?> _startSession(String email) async {
@@ -172,13 +156,8 @@ class LocalAuthService implements AuthService {
   Future<AppUser?> signIn(String email, String password) async {
     final key = email.toLowerCase();
     final account = _accounts()[key];
-    if (account == null) {
-      throw const AuthException('No local account found for this email.');
-    }
-    final map = Map<String, dynamic>.from(account as Map);
-    if ((map['password'] as String?) != password) {
-      throw const AuthException('Incorrect email or password.');
-    }
+    if (account == null) throw const AuthException('No local account found for this email.');
+    if ((account['password'] as String?) != password) throw const AuthException('Incorrect email or password.');
     return _startSession(key);
   }
 
@@ -186,11 +165,9 @@ class LocalAuthService implements AuthService {
   Future<AppUser?> register(String name, String email, String password) async {
     final key = email.toLowerCase();
     final accounts = _accounts();
-    if (accounts.containsKey(key)) {
-      throw const AuthException('An account with this email already exists.');
-    }
+    if (accounts.containsKey(key)) throw const AuthException('An account with this email already exists.');
     accounts[key] = {'name': name, 'password': password};
-    await _saveAccounts(accounts);
+    await _prefs.setString(_accountsKey, jsonEncode(accounts));
     return _startSession(key);
   }
 
@@ -198,15 +175,13 @@ class LocalAuthService implements AuthService {
   Future<AppUser?> signInWithGoogle() async {
     final accounts = _accounts();
     accounts.putIfAbsent(_demoGoogleEmail, () => {'name': 'Demo Student', 'password': 'google'});
-    await _saveAccounts(accounts);
+    await _prefs.setString(_accountsKey, jsonEncode(accounts));
     return _startSession(_demoGoogleEmail);
   }
 
   @override
   Future<void> sendPasswordReset(String email) async {
-    if (!_accounts().containsKey(email.toLowerCase())) {
-      throw const AuthException('No local account found for this email.');
-    }
+    if (!_accounts().containsKey(email.toLowerCase())) throw const AuthException('No local account found for this email.');
   }
 
   @override

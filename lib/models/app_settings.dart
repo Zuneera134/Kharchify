@@ -1,7 +1,5 @@
 import 'app_user.dart';
 
-/// Profile + app preferences + budget configuration, stored in one document
-/// at users/{uid}/settings.
 class AppSettings {
   const AppSettings({
     required this.name,
@@ -21,9 +19,7 @@ class AppSettings {
   final String email;
   final String photoUrl;
   final String currency;
-
-  /// system | light | dark
-  final String themeMode;
+  final String themeMode; // system | light | dark
   final double monthlyBudget;
   final double monthlySavings;
   final bool autoBudget;
@@ -87,9 +83,10 @@ class AppSettings {
 
   factory AppSettings.fromMap(Map<String, dynamic> map, AppSettings fallback) {
     final name = (map['name'] as String?) ?? '';
+    final email = ((map['email'] as String?) ?? '').trim();
     return AppSettings(
       name: name.trim().isEmpty ? fallback.name : name,
-      email: ((map['email'] as String?) ?? '').trim().isEmpty ? fallback.email : map['email'] as String,
+      email: email.isEmpty ? fallback.email : email,
       photoUrl: (map['photoUrl'] as String?) ?? fallback.photoUrl,
       currency: (map['currency'] as String?) ?? fallback.currency,
       themeMode: (map['themeMode'] as String?) ?? fallback.themeMode,

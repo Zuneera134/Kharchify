@@ -1,11 +1,5 @@
 class IncomeEntry {
-  const IncomeEntry({
-    required this.id,
-    required this.title,
-    required this.amount,
-    required this.date,
-    required this.createdAt,
-  });
+  const IncomeEntry({required this.id, required this.title, required this.amount, required this.date, required this.createdAt});
 
   final String id;
   final String title;
@@ -22,9 +16,9 @@ class IncomeEntry {
 
   factory IncomeEntry.fromMap(String id, Map<String, dynamic> map) => IncomeEntry(
     id: id,
-    title: (map['title'] as String?) ?? 'Income',
+    title: map['title'] ?? 'Income',
     amount: (map['amount'] as num?)?.toDouble() ?? 0,
-    date: DateTime.tryParse((map['date'] as String?) ?? '') ?? DateTime.now(),
-    createdAt: DateTime.tryParse((map['createdAt'] as String?) ?? '') ?? DateTime.now(),
+    date: DateTime.tryParse(map['date'] ?? '') ?? DateTime.now(),
+    createdAt: DateTime.tryParse(map['createdAt'] ?? '') ?? DateTime.now(),
   );
 }

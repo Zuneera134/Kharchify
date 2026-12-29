@@ -3,7 +3,6 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../core/theme/app_theme.dart';
 import '../../core/utils/formatters.dart';
 import '../../core/widgets/common.dart';
 import '../../models/app_settings.dart';
@@ -46,28 +45,7 @@ class _BudgetScreenState extends State<BudgetScreen> {
     _savings.text = settings.monthlySavings <= 0 ? '' : _number(settings.monthlySavings);
   }
 
-  Future<void> _save() async {
-    FocusScope.of(context).unfocus();
-    if (!(_formKey.currentState?.validate() ?? false)) return;
-    final manualText = _budget.text.trim().replaceAll(',', '');
-    final savingsText = _savings.text.trim().replaceAll(',', '');
-    final manual = manualText.isEmpty ? 0.0 : double.parse(manualText);
-    final savings = savingsText.isEmpty ? 0.0 : double.parse(savingsText);
-    if (!_auto && manual <= 0) {
-      showAppSnack(context, 'Enter a monthly budget or turn on auto budget');
-      return;
-    }
-    setState(() => _saving = true);
-    final settings = context.read<SettingsProvider>();
-    await settings.update(
-      (s) => s.copyWith(autoBudget: _auto, monthlyBudget: manual, monthlySavings: savings, budgetAlerts: _alerts),
-    );
-    if (!mounted) return;
-    setState(() => _saving = false);
-    showAppSnack(context, settings.error ?? 'Budget updated');
-  }
-
-  String? _optionalAmount(String? value) {
+  String? _optional(String? value) {
     final text = (value ?? '').trim().replaceAll(',', '');
     if (text.isEmpty) return null;
     final parsed = double.tryParse(text);
@@ -75,25 +53,42 @@ class _BudgetScreenState extends State<BudgetScreen> {
     return null;
   }
 
+  Future<void> _save() async {
+    FocusScope.of(context).unfocus();
+    if (!(_formKey.currentState?.validate() ?? false)) return;
+    final manual = _budget.text.trim().isEmpty ? 0.0 : parseAmount(_budget.text);
+    final savings = _savings.text.trim().isEmpty ? 0.0 : parseAmount(_savings.text);
+    if (!_auto && manual <= 0) {
+      showAppSnack(context, 'Enter a monthly budget or turn on auto budget');
+      return;
+    }
+    setState(() => _saving = true);
+    final provider = context.read<SettingsProvider>();
+    await provider.update(
+      (s) => s.copyWith(autoBudget: _auto, monthlyBudget: manual, monthlySavings: savings, budgetAlerts: _alerts),
+    );
+    if (!mounted) return;
+    setState(() => _saving = false);
+    showAppSnack(context, provider.error ?? 'Budget updated');
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final settingsProvider = context.watch<SettingsProvider>();
     final settings = settingsProvider.settings;
-    final incomeProvider = context.watch<IncomeProvider>();
-    final expenseProvider = context.watch<ExpenseProvider>();
+    final expenses = context.watch<ExpenseProvider>();
+    final extra = context.watch<IncomeProvider>().monthTotal;
     final currency = settings.currency;
     if (settingsProvider.isLoaded) _prefill(settings);
 
     final now = DateTime.now();
-    final extra = incomeProvider.monthTotal;
     final manual = double.tryParse(_budget.text.trim().replaceAll(',', '')) ?? 0;
     final savings = double.tryParse(_savings.text.trim().replaceAll(',', '')) ?? 0;
     final limit = _auto ? math.max(0.0, settings.salary + extra - savings) : manual;
-    final monthExpenses = expenseProvider.forMonth(now);
-    final spent = expenseProvider.total(monthExpenses);
-    final byCategory = expenseProvider.byCategory(monthExpenses).entries.toList()
-      ..sort((a, b) => b.value.compareTo(a.value));
+    final monthExpenses = expenses.forMonth(now);
+    final spent = expenses.total(monthExpenses);
+    final byCategory = expenses.byCategory(monthExpenses).entries.toList()..sort((a, b) => b.value.compareTo(a.value));
     final hasBudget = limit > 0;
     final remaining = limit - spent;
 
@@ -103,38 +98,16 @@ class _BudgetScreenState extends State<BudgetScreen> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 40),
           children: [
-            Container(
-              padding: const EdgeInsets.all(22),
-              decoration: BoxDecoration(gradient: brandGradient, borderRadius: BorderRadius.circular(24)),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      const Expanded(
-                        child: Text('Monthly budget', style: TextStyle(color: Colors.white70, fontSize: 13)),
-                      ),
-                      Text(monthLabel(now), style: const TextStyle(color: Colors.white70, fontSize: 12)),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    hasBudget ? money(limit, currency) : 'Not set',
-                    style: const TextStyle(color: Colors.white, fontSize: 28, fontWeight: FontWeight.w800),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    !hasBudget
-                        ? 'Set a limit below to track your spending'
-                        : remaining >= 0
-                        ? '${money(remaining, currency)} remaining · ${money(spent, currency)} spent'
-                        : 'Over budget by ${money(remaining.abs(), currency)}',
-                    style: const TextStyle(color: Colors.white70, fontSize: 12),
-                  ),
-                  const SizedBox(height: 14),
-                  MiniProgressBar(value: hasBudget ? spent / limit : 0, color: Colors.white, height: 9),
-                ],
-              ),
+            heroCard(
+              label: 'Monthly budget',
+              trailing: monthLabel(now),
+              value: hasBudget ? money(limit, currency) : 'Not set',
+              subtitle: !hasBudget
+                  ? 'Set a limit below to track your spending'
+                  : remaining >= 0
+                  ? '${money(remaining, currency)} remaining · ${money(spent, currency)} spent'
+                  : 'Over budget by ${money(remaining.abs(), currency)}',
+              progress: hasBudget ? spent / limit : 0,
             ),
             const SizedBox(height: 22),
             const SectionHeader('Budget settings'),
@@ -162,14 +135,10 @@ class _BudgetScreenState extends State<BudgetScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(
-                              'Calculated budget: ${money(limit, currency)}',
-                              style: const TextStyle(fontWeight: FontWeight.w700),
-                            ),
+                            Text('Calculated budget: ${money(limit, currency)}', style: const TextStyle(fontWeight: FontWeight.w700)),
                             const SizedBox(height: 4),
                             Text(
-                              'Salary ${money(settings.salary, currency)} + Extra '
-                              '${money(extra, currency)} − Savings ${money(savings, currency)}',
+                              'Salary ${money(settings.salary, currency)} + Extra ${money(extra, currency)} − Savings ${money(savings, currency)}',
                               style: TextStyle(fontSize: 11, color: theme.colorScheme.onSurfaceVariant),
                             ),
                           ],
@@ -181,7 +150,7 @@ class _BudgetScreenState extends State<BudgetScreen> {
                         keyboardType: const TextInputType.numberWithOptions(decimal: true),
                         textInputAction: TextInputAction.next,
                         decoration: InputDecoration(labelText: 'Monthly budget', prefixText: currencySymbol(currency)),
-                        validator: _optionalAmount,
+                        validator: _optional,
                       ),
                       const SizedBox(height: 12),
                     ],
@@ -195,7 +164,7 @@ class _BudgetScreenState extends State<BudgetScreen> {
                         prefixText: currencySymbol(currency),
                         helperText: 'Set aside before calculating your budget',
                       ),
-                      validator: _optionalAmount,
+                      validator: _optional,
                     ),
                     const SizedBox(height: 6),
                     SwitchListTile.adaptive(
@@ -208,13 +177,7 @@ class _BudgetScreenState extends State<BudgetScreen> {
                     const SizedBox(height: 8),
                     FilledButton(
                       onPressed: _saving ? null : _save,
-                      child: _saving
-                          ? SizedBox(
-                              width: 20,
-                              height: 20,
-                              child: CircularProgressIndicator(strokeWidth: 2.4, color: theme.colorScheme.onPrimary),
-                            )
-                          : const Text('Save budget'),
+                      child: buttonLabel(context, _saving, 'Save budget'),
                     ),
                   ],
                 ),
@@ -238,12 +201,7 @@ class _BudgetScreenState extends State<BudgetScreen> {
                   children: [
                     for (var i = 0; i < byCategory.length; i++) ...[
                       if (i > 0) const Padding(padding: EdgeInsets.symmetric(vertical: 12), child: Divider()),
-                      _BudgetCategoryRow(
-                        categoryId: byCategory[i].key,
-                        amount: byCategory[i].value,
-                        total: spent,
-                        currency: currency,
-                      ),
+                      categoryRow(categoryById(byCategory[i].key), byCategory[i].value, spent, currency),
                     ],
                   ],
                 ),
@@ -251,47 +209,6 @@ class _BudgetScreenState extends State<BudgetScreen> {
           ],
         ),
       ),
-    );
-  }
-}
-
-class _BudgetCategoryRow extends StatelessWidget {
-  const _BudgetCategoryRow({
-    required this.categoryId,
-    required this.amount,
-    required this.total,
-    required this.currency,
-  });
-
-  final String categoryId;
-  final double amount;
-  final double total;
-  final String currency;
-
-  @override
-  Widget build(BuildContext context) {
-    final category = categoryById(categoryId);
-    final share = total <= 0 ? 0.0 : amount / total;
-    return Column(
-      children: [
-        Row(
-          children: [
-            CategoryAvatar(category, size: 36),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                category.name,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontWeight: FontWeight.w600),
-              ),
-            ),
-            Text(money(amount, currency), style: const TextStyle(fontWeight: FontWeight.w700)),
-          ],
-        ),
-        const SizedBox(height: 8),
-        MiniProgressBar(value: share, color: category.color, height: 6),
-      ],
     );
   }
 }

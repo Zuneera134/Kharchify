@@ -56,26 +56,35 @@ class MoreScreen extends StatelessWidget {
     );
     if (!confirmed || !context.mounted) return;
     final auth = context.read<AuthProvider>();
-    final ok = await auth.signOut();
-    if (!ok && context.mounted) showAppSnack(context, auth.error ?? 'Sign out failed');
+    if (!await auth.signOut() && context.mounted) showAppSnack(context, auth.error ?? 'Sign out failed');
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final auth = context.watch<AuthProvider>();
-    final settingsProvider = context.watch<SettingsProvider>();
-    final settings = settingsProvider.settings;
+    final sp = context.watch<SettingsProvider>();
+    final settings = sp.settings;
     final unread = context.watch<NotificationProvider>().unreadCount;
     final bootstrap = context.read<AppBootstrap>();
     final name = settings.name.trim().isNotEmpty ? settings.name.trim() : (auth.user?.displayName ?? 'Student');
     final isDark = theme.brightness == Brightness.dark;
-    final badgeText = auth.isCloud
+    final cloud = auth.isCloud;
+    final badgeText = cloud
         ? (isDark ? const Color(0xFFB7E86B) : const Color(0xFF14532D))
         : (isDark ? const Color(0xFFD9F36A) : const Color(0xFF52700A));
-    final badgeBg = auth.isCloud
-        ? (isDark ? const Color(0xFF4CAF50) : const Color(0xFF16A34A))
-        : const Color(0xFFB7DA1B);
+    final badgeBg = cloud ? (isDark ? const Color(0xFF4CAF50) : const Color(0xFF16A34A)) : const Color(0xFFB7DA1B);
+    Widget section(String text) => Padding(
+      padding: const EdgeInsets.only(top: 22, bottom: 8),
+      child: Text(text, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+    );
+    Widget tile(IconData icon, String title, String sub, Widget screen) => ListTile(
+      leading: Icon(icon),
+      title: Text(title),
+      subtitle: Text(sub),
+      trailing: const Icon(Icons.chevron_right_rounded),
+      onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => screen)),
+    );
 
     return Scaffold(
       body: SafeArea(
@@ -94,19 +103,12 @@ class MoreScreen extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          name,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
-                        ),
+                        Text(name, maxLines: 1, overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
                         const SizedBox(height: 2),
-                        Text(
-                          settings.email.isNotEmpty ? settings.email : (auth.user?.email ?? ''),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(fontSize: 12, color: theme.colorScheme.onSurfaceVariant),
-                        ),
+                        Text(settings.email.isNotEmpty ? settings.email : (auth.user?.email ?? ''),
+                            maxLines: 1, overflow: TextOverflow.ellipsis,
+                            style: TextStyle(fontSize: 12, color: theme.colorScheme.onSurfaceVariant)),
                         const SizedBox(height: 6),
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
@@ -114,66 +116,36 @@ class MoreScreen extends StatelessWidget {
                             color: badgeBg.withValues(alpha: isDark ? 0.2 : 0.22),
                             borderRadius: BorderRadius.circular(8),
                           ),
-                          child: Text(
-                            auth.isCloud ? 'Firebase cloud sync' : 'Local demo mode',
-                            style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: badgeText),
-                          ),
+                          child: Text(cloud ? 'Firebase cloud sync' : 'Local demo mode',
+                              style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: badgeText)),
                         ),
                       ],
                     ),
                   ),
-                  IconButton(
-                    tooltip: 'Edit name',
-                    onPressed: () => _editName(context),
-                    icon: const Icon(Icons.edit_outlined),
-                  ),
+                  IconButton(tooltip: 'Edit name', onPressed: () => _editName(context),
+                      icon: const Icon(Icons.edit_outlined)),
                 ],
               ),
             ),
-            if (bootstrap.initError != null && !auth.isCloud) ...[
-              const SizedBox(height: 10),
-              Text(
-                'Firebase could not start, so the app switched to local mode.',
-                style: TextStyle(fontSize: 12, color: theme.colorScheme.error),
+            if (bootstrap.initError != null && !cloud)
+              Padding(
+                padding: const EdgeInsets.only(top: 10),
+                child: Text('Firebase could not start, so the app switched to local mode.',
+                    style: TextStyle(fontSize: 12, color: theme.colorScheme.error)),
               ),
-            ],
-            const SizedBox(height: 22),
-            Text('Money', style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
-            const SizedBox(height: 8),
+            section('Money'),
             AppCard(
               padding: const EdgeInsets.symmetric(vertical: 4),
-              child: Column(
-                children: [
-                  ListTile(
-                    leading: const Icon(Icons.payments_rounded),
-                    title: const Text('Income'),
-                    subtitle: const Text('Salary and extra earnings'),
-                    trailing: const Icon(Icons.chevron_right_rounded),
-                    onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const IncomeScreen())),
-                  ),
-                  const Divider(height: 1),
-                  ListTile(
-                    leading: const Icon(Icons.savings_rounded),
-                    title: const Text('Budget'),
-                    subtitle: const Text('Monthly limit, savings and alerts'),
-                    trailing: const Icon(Icons.chevron_right_rounded),
-                    onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const BudgetScreen())),
-                  ),
-                  const Divider(height: 1),
-                  ListTile(
-                    leading: const Icon(Icons.notifications_none_rounded),
-                    title: const Text('Notifications'),
-                    subtitle: Text(unread > 0 ? '$unread unread alerts' : 'No unread alerts'),
-                    trailing: const Icon(Icons.chevron_right_rounded),
-                    onTap: () =>
-                        Navigator.push(context, MaterialPageRoute(builder: (_) => const NotificationsScreen())),
-                  ),
-                ],
-              ),
+              child: Column(children: [
+                tile(Icons.payments_rounded, 'Income', 'Salary and extra earnings', const IncomeScreen()),
+                const Divider(height: 1),
+                tile(Icons.savings_rounded, 'Budget', 'Monthly limit, savings and alerts', const BudgetScreen()),
+                const Divider(height: 1),
+                tile(Icons.notifications_none_rounded, 'Notifications',
+                    unread > 0 ? '$unread unread alerts' : 'No unread alerts', const NotificationsScreen()),
+              ]),
             ),
-            const SizedBox(height: 22),
-            Text('Appearance', style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
-            const SizedBox(height: 8),
+            section('Appearance'),
             AppCard(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -187,8 +159,7 @@ class MoreScreen extends StatelessWidget {
                       ButtonSegment(value: 'dark', label: Text('Dark')),
                     ],
                     selected: {settings.themeMode == 'dark' ? 'dark' : 'light'},
-                    onSelectionChanged: (selection) =>
-                        settingsProvider.update((s) => s.copyWith(themeMode: selection.first)),
+                    onSelectionChanged: (selection) => sp.update((s) => s.copyWith(themeMode: selection.first)),
                   ),
                   const SizedBox(height: 18),
                   const Text('Display currency', style: TextStyle(fontWeight: FontWeight.w600)),
@@ -201,15 +172,13 @@ class MoreScreen extends StatelessWidget {
                         ChoiceChip(
                           label: Text('${option.code} (${option.symbol.trim()})'),
                           selected: settings.currency == option.code,
-                          onSelected: (_) => settingsProvider.update((s) => s.copyWith(currency: option.code)),
+                          onSelected: (_) => sp.update((s) => s.copyWith(currency: option.code)),
                         ),
                     ],
                   ),
                   const SizedBox(height: 8),
-                  Text(
-                    'Display only — recorded amounts are not converted.',
-                    style: TextStyle(fontSize: 11, color: theme.colorScheme.onSurfaceVariant),
-                  ),
+                  Text('Display only — recorded amounts are not converted.',
+                      style: TextStyle(fontSize: 11, color: theme.colorScheme.onSurfaceVariant)),
                 ],
               ),
             ),
@@ -222,10 +191,8 @@ class MoreScreen extends StatelessWidget {
             ),
             const SizedBox(height: 18),
             Center(
-              child: Text(
-                'Kharchify · Firebase edition · v1.0.0',
-                style: TextStyle(fontSize: 11, color: theme.colorScheme.onSurfaceVariant),
-              ),
+              child: Text('Kharchify · Firebase edition · v1.0.0',
+                  style: TextStyle(fontSize: 11, color: theme.colorScheme.onSurfaceVariant)),
             ),
           ],
         ),

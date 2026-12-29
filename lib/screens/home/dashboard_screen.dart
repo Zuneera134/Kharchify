@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../core/theme/app_theme.dart';
 import '../../core/utils/formatters.dart';
 import '../../core/widgets/charts.dart';
 import '../../core/widgets/common.dart';
@@ -33,7 +32,6 @@ class DashboardScreen extends StatelessWidget {
     if (!settingsProvider.isLoaded || !expensesProvider.isLoaded || !incomeProvider.isLoaded) {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
-
     final settings = settingsProvider.settings;
     final currency = settings.currency;
     final now = DateTime.now();
@@ -41,42 +39,71 @@ class DashboardScreen extends StatelessWidget {
     final limit = budgetLimit(settings, incomeProvider.items, now);
     final monthExpenses = expensesProvider.forMonth(now);
     final spent = expensesProvider.total(monthExpenses);
-    final byteTotals = expensesProvider.byCategory(monthExpenses);
+    final top = expensesProvider.byCategory(monthExpenses).entries.toList()..sort((a, b) => b.value.compareTo(a.value));
     final recent = expensesProvider.items.take(5).toList();
-    final topCategories = byteTotals.entries.toList()..sort((a, b) => b.value.compareTo(a.value));
-
+    final remaining = limit - spent;
+    final hasBudget = limit > 0;
+    final percent = hasBudget ? (spent / limit * 100).round() : 0;
+    void go(Widget screen) => Navigator.push(context, MaterialPageRoute(builder: (_) => screen));
+    final subtitle = !hasBudget
+        ? 'Set income or a budget to get started'
+        : remaining >= 0
+        ? 'remaining of ${money(limit, currency)}'
+        : 'over budget by ${money(remaining.abs(), currency)}';
     return Scaffold(
       body: SafeArea(
         bottom: false,
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 120),
           children: [
-            _Header(
-              name: name,
-              photoUrl: settings.photoUrl,
-              now: now,
-              unread: notifications.unreadCount,
-              onBell: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const NotificationsScreen())),
-              onAvatar: () => onSelectTab(4),
-            ),
+            _header(context, name, settings.photoUrl, notifications.unreadCount, () => go(const NotificationsScreen()), () => onSelectTab(4)),
             const SizedBox(height: 18),
-            _BudgetHero(
-              limit: limit,
-              spent: spent,
-              currency: currency,
-              now: now,
-              onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const BudgetScreen())),
+            heroCard(
+              label: 'Monthly budget',
+              trailing: monthLabel(now),
+              value: hasBudget ? money(remaining >= 0 ? remaining : remaining.abs(), currency) : 'Not set',
+              subtitle: subtitle,
+              progress: hasBudget ? spent / limit : 0,
+              onTap: () => go(const BudgetScreen()),
+              extra: [
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    Text('Spent ${money(spent, currency)}', style: const TextStyle(color: Colors.white, fontSize: 12)),
+                    const Spacer(),
+                    Text('$percent%', style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w700)),
+                  ],
+                ),
+                if (!hasBudget) ...[
+                  const SizedBox(height: 14),
+                  OutlinedButton(
+                    onPressed: () => go(const BudgetScreen()),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: Colors.white,
+                      side: const BorderSide(color: Colors.white54),
+                      minimumSize: const Size(0, 42),
+                      padding: const EdgeInsets.symmetric(horizontal: 18),
+                    ),
+                    child: const Text('Set up budget'),
+                  ),
+                ],
+              ],
             ),
             const SizedBox(height: 14),
-            _QuickActions(
-              onIncome: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const IncomeScreen())),
-              onBudget: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const BudgetScreen())),
-              onGoals: () => onSelectTab(3),
-              onAnalytics: () => onSelectTab(2),
+            AppCard(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 12),
+              child: Row(
+                children: [
+                  _quickAction(context, Icons.payments_rounded, 'Income', const Color(0xFF16A34A), () => go(const IncomeScreen())),
+                  _quickAction(context, Icons.savings_rounded, 'Budget', const Color(0xFFA3B60F), () => go(const BudgetScreen())),
+                  _quickAction(context, Icons.flag_rounded, 'Goals', const Color(0xFF0D9488), () => onSelectTab(3)),
+                  _quickAction(context, Icons.pie_chart_rounded, 'Analytics', const Color(0xFFCA8A04), () => onSelectTab(2)),
+                ],
+              ),
             ),
-            if (topCategories.isNotEmpty) ...[
+            if (top.isNotEmpty) ...[
               const SizedBox(height: 14),
-              _InsightCard(topEntry: topCategories.first, spent: spent, currency: currency),
+              _insight(context, categoryById(top.first.key).name, top.first.value, spent, currency),
             ],
             const SizedBox(height: 22),
             const SectionHeader('Last 7 days'),
@@ -90,7 +117,7 @@ class DashboardScreen extends StatelessWidget {
             const SizedBox(height: 22),
             SectionHeader('Top categories', actionLabel: 'Analytics', onAction: () => onSelectTab(2)),
             const SizedBox(height: 10),
-            if (topCategories.isEmpty)
+            if (top.isEmpty)
               const AppCard(
                 child: EmptyState(
                   compact: true,
@@ -103,15 +130,9 @@ class DashboardScreen extends StatelessWidget {
               AppCard(
                 child: Column(
                   children: [
-                    for (var i = 0; i < topCategories.length && i < 4; i++) ...[
+                    for (var i = 0; i < top.length && i < 4; i++) ...[
                       if (i > 0) const Divider(),
-                      _CategoryRow(
-                        name: categoryById(topCategories[i].key).name,
-                        amount: topCategories[i].value,
-                        total: spent,
-                        color: categoryById(topCategories[i].key).color,
-                        currency: currency,
-                      ),
+                      categoryRow(categoryById(top[i].key), top[i].value, spent, currency),
                     ],
                   ],
                 ),
@@ -126,14 +147,7 @@ class DashboardScreen extends StatelessWidget {
                   children: [
                     for (var i = 0; i < recent.length; i++) ...[
                       if (i > 0) const Divider(height: 1),
-                      ExpenseListTile(
-                        expense: recent[i],
-                        currency: currency,
-                        onTap: () => Navigator.push(
-                          context,
-                          MaterialPageRoute(builder: (_) => ExpenseFormScreen(expense: recent[i])),
-                        ),
-                      ),
+                      ExpenseListTile(expense: recent[i], currency: currency, onTap: () => go(ExpenseFormScreen(expense: recent[i]))),
                     ],
                   ],
                 ),
@@ -146,283 +160,76 @@ class DashboardScreen extends StatelessWidget {
   }
 }
 
-class _Header extends StatelessWidget {
-  const _Header({
-    required this.name,
-    required this.photoUrl,
-    required this.now,
-    required this.unread,
-    required this.onBell,
-    required this.onAvatar,
-  });
-
-  final String name;
-  final String photoUrl;
-  final DateTime now;
-  final int unread;
-  final VoidCallback onBell;
-  final VoidCallback onAvatar;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Row(
-      children: [
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                '${greeting(now)},',
-                style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
-              ),
-              Text(
-                name,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
-              ),
-            ],
-          ),
-        ),
-        IconButton(
-          tooltip: 'Notifications',
-          onPressed: onBell,
-          icon: Badge(
-            isLabelVisible: unread > 0,
-            label: Text(unread > 9 ? '9+' : '$unread'),
-            child: const Icon(Icons.notifications_none_rounded),
-          ),
-        ),
-        const SizedBox(width: 4),
-        GestureDetector(
-          onTap: onAvatar,
-          child: AppAvatar(photoUrl: photoUrl, name: name, radius: 22),
-        ),
-      ],
-    );
-  }
-}
-
-class _BudgetHero extends StatelessWidget {
-  const _BudgetHero({
-    required this.limit,
-    required this.spent,
-    required this.currency,
-    required this.now,
-    required this.onTap,
-  });
-
-  final double limit;
-  final double spent;
-  final String currency;
-  final DateTime now;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final hasBudget = limit > 0;
-    final remaining = limit - spent;
-    final percent = hasBudget ? (spent / limit * 100).toStringAsFixed(0) : '0';
-    const white70 = TextStyle(color: Colors.white70, fontSize: 13);
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.all(22),
-        decoration: BoxDecoration(
-          gradient: brandGradient,
-          borderRadius: BorderRadius.circular(26),
-          boxShadow: const [BoxShadow(color: Color(0x3314532D), blurRadius: 24, offset: Offset(0, 12))],
-        ),
+Widget _header(BuildContext context, String name, String photoUrl, int unread, VoidCallback onBell, VoidCallback onAvatar) {
+  final theme = Theme.of(context);
+  return Row(
+    children: [
+      Expanded(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              children: [
-                const Expanded(
-                  child: Text('Monthly budget', style: TextStyle(color: Colors.white70, fontSize: 13)),
-                ),
-                Text(monthLabel(now), style: const TextStyle(color: Colors.white70, fontSize: 12)),
-              ],
-            ),
-            const SizedBox(height: 10),
-            Text(
-              hasBudget ? money(remaining >= 0 ? remaining : remaining.abs(), currency) : 'Not set',
-              style: const TextStyle(color: Colors.white, fontSize: 30, fontWeight: FontWeight.w800),
-            ),
-            Text(
-              !hasBudget
-                  ? 'Set income or a budget to get started'
-                  : remaining >= 0
-                  ? 'remaining of ${money(limit, currency)}'
-                  : 'over budget by ${money(remaining.abs(), currency)}',
-              style: white70,
-            ),
-            const SizedBox(height: 16),
-            MiniProgressBar(value: hasBudget ? spent / limit : 0, color: Colors.white, height: 9),
-            const SizedBox(height: 8),
-            Row(
-              children: [
-                Text('Spent ${money(spent, currency)}', style: const TextStyle(color: Colors.white, fontSize: 12)),
-                const Spacer(),
-                Text(
-                  '$percent%',
-                  style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w700),
-                ),
-              ],
-            ),
-            if (!hasBudget) ...[
-              const SizedBox(height: 14),
-              OutlinedButton(
-                onPressed: onTap,
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: Colors.white,
-                  side: const BorderSide(color: Colors.white54),
-                  minimumSize: const Size(0, 42),
-                  padding: const EdgeInsets.symmetric(horizontal: 18),
-                ),
-                child: const Text('Set up budget'),
-              ),
-            ],
+            Text('${greeting(DateTime.now())},', style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+            Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
           ],
         ),
       ),
-    );
-  }
-}
-
-class _QuickActions extends StatelessWidget {
-  const _QuickActions({
-    required this.onIncome,
-    required this.onBudget,
-    required this.onGoals,
-    required this.onAnalytics,
-  });
-
-  final VoidCallback onIncome;
-  final VoidCallback onBudget;
-  final VoidCallback onGoals;
-  final VoidCallback onAnalytics;
-
-  @override
-  Widget build(BuildContext context) {
-    final actions = <(IconData, String, VoidCallback, Color)>[
-      (Icons.payments_rounded, 'Income', onIncome, const Color(0xFF16A34A)),
-      (Icons.savings_rounded, 'Budget', onBudget, const Color(0xFFA3B60F)),
-      (Icons.flag_rounded, 'Goals', onGoals, const Color(0xFF0D9488)),
-      (Icons.pie_chart_rounded, 'Analytics', onAnalytics, const Color(0xFFCA8A04)),
-    ];
-    return AppCard(
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 12),
-      child: Row(
-        children: [
-          for (final action in actions)
-            Expanded(
-              child: InkWell(
-                borderRadius: BorderRadius.circular(14),
-                onTap: action.$3,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 6),
-                  child: Column(
-                    children: [
-                      Container(
-                        width: 42,
-                        height: 42,
-                        decoration: BoxDecoration(
-                          color: action.$4.withValues(alpha: 0.14),
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                        child: Icon(action.$1, color: action.$4, size: 22),
-                      ),
-                      const SizedBox(height: 7),
-                      Text(action.$2, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-}
-
-class _InsightCard extends StatelessWidget {
-  const _InsightCard({required this.topEntry, required this.spent, required this.currency});
-
-  final MapEntry<String, double> topEntry;
-  final double spent;
-  final String currency;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final category = categoryById(topEntry.key);
-    final share = spent <= 0 ? 0 : (topEntry.value / spent * 100).round();
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: theme.colorScheme.primary.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(18),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(Icons.lightbulb_outline_rounded, color: theme.colorScheme.primary, size: 20),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(
-              '${category.name} is your top category this month — '
-              '${money(topEntry.value, currency)} ($share% of spending).',
-              style: theme.textTheme.bodySmall?.copyWith(height: 1.4),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _CategoryRow extends StatelessWidget {
-  const _CategoryRow({
-    required this.name,
-    required this.amount,
-    required this.total,
-    required this.color,
-    required this.currency,
-  });
-
-  final String name;
-  final double amount;
-  final double total;
-  final Color color;
-  final String currency;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Row(
-      children: [
-        Container(
-          width: 10,
-          height: 10,
-          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+      IconButton(
+        tooltip: 'Notifications',
+        onPressed: onBell,
+        icon: Badge(
+          isLabelVisible: unread > 0,
+          label: Text(unread > 9 ? '9+' : '$unread'),
+          child: const Icon(Icons.notifications_none_rounded),
         ),
+      ),
+      const SizedBox(width: 4),
+      GestureDetector(onTap: onAvatar, child: AppAvatar(photoUrl: photoUrl, name: name, radius: 22)),
+    ],
+  );
+}
+
+Widget _quickAction(BuildContext context, IconData icon, String label, Color color, VoidCallback onTap) {
+  return Expanded(
+    child: InkWell(
+      borderRadius: BorderRadius.circular(14),
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 6),
+        child: Column(
+          children: [
+            Container(
+              width: 42,
+              height: 42,
+              decoration: BoxDecoration(color: color.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(14)),
+              child: Icon(icon, color: color, size: 22),
+            ),
+            const SizedBox(height: 7),
+            Text(label, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+Widget _insight(BuildContext context, String name, double amount, double total, String currency) {
+  final theme = Theme.of(context);
+  final share = total <= 0 ? 0 : (amount / total * 100).round();
+  return Container(
+    padding: const EdgeInsets.all(14),
+    decoration: BoxDecoration(color: theme.colorScheme.primary.withValues(alpha: 0.08), borderRadius: BorderRadius.circular(18)),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(Icons.lightbulb_outline_rounded, color: theme.colorScheme.primary, size: 20),
         const SizedBox(width: 10),
         Expanded(
-          child: Text(name, style: const TextStyle(fontWeight: FontWeight.w600)),
-        ),
-        Text(money(amount, currency), style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w700)),
-        const SizedBox(width: 10),
-        SizedBox(
-          width: 42,
           child: Text(
-            total <= 0 ? '0%' : '${(amount / total * 100).round()}%',
-            textAlign: TextAlign.right,
-            style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+            '$name is your top category this month — ${money(amount, currency)} ($share% of spending).',
+            style: theme.textTheme.bodySmall?.copyWith(height: 1.4),
           ),
         ),
       ],
-    );
-  }
+    ),
+  );
 }

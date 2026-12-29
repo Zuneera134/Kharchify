@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-/// A spending category. IDs are stable because expenses store [Category.id].
 class Category {
   const Category(this.id, this.name, this.icon, this.color);
 

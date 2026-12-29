@@ -6,7 +6,7 @@ import '../data/backend.dart';
 import '../models/app_settings.dart';
 import '../models/app_user.dart';
 
-/// Profile, preferences and budget configuration (users/{uid}/settings).
+// Profile, preferences and budget settings (one settings document).
 class SettingsProvider extends ChangeNotifier {
   Backend? _backend;
   StreamSubscription<Map<String, dynamic>?>? _sub;
@@ -18,10 +18,7 @@ class SettingsProvider extends ChangeNotifier {
   bool get isLoaded => _loaded;
   String? get error => _error;
 
-  ThemeMode get themeMode => switch (_settings.themeMode) {
-    'dark' => ThemeMode.dark,
-    _ => ThemeMode.light,
-  };
+  ThemeMode get themeMode => _settings.themeMode == 'dark' ? ThemeMode.dark : ThemeMode.light;
 
   void bind(Backend? backend, AppUser? user) {
     _sub?.cancel();
@@ -33,30 +30,27 @@ class SettingsProvider extends ChangeNotifier {
     _error = null;
     notifyListeners();
     if (backend == null) return;
-    _sub = backend
-        .watchDoc('settings')
-        .listen(
-          (data) {
-            _settings = data == null ? fallback : AppSettings.fromMap(data, fallback);
-            _loaded = true;
-            _error = null;
-            notifyListeners();
-          },
-          onError: (Object error) {
-            _error = error.toString();
-            _loaded = true;
-            notifyListeners();
-          },
-        );
+    _sub = backend.watchDoc('settings').listen(
+      (data) {
+        _settings = data == null ? fallback : AppSettings.fromMap(data, fallback);
+        _loaded = true;
+        _error = null;
+        notifyListeners();
+      },
+      onError: (Object error) {
+        _error = error.toString();
+        _loaded = true;
+        notifyListeners();
+      },
+    );
   }
 
   Future<void> save(AppSettings next) async {
     _settings = next;
     notifyListeners();
-    final backend = _backend;
-    if (backend == null) return;
+    if (_backend == null) return;
     try {
-      await backend.setDoc('settings', next.toMap());
+      await _backend!.setDoc('settings', next.toMap());
     } catch (error) {
       _error = error.toString();
       notifyListeners();

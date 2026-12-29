@@ -2,15 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../../core/theme/app_theme.dart';
 
-/// Shared frame for login, register and forgot-password screens.
+// Shared frame for the login, register and forgot-password screens.
 class AuthScaffold extends StatelessWidget {
-  const AuthScaffold({
-    super.key,
-    required this.title,
-    required this.subtitle,
-    required this.child,
-    this.showBack = false,
-  });
+  const AuthScaffold({super.key, required this.title, required this.subtitle, required this.child, this.showBack = false});
 
   final String title;
   final String subtitle;
@@ -41,11 +35,7 @@ class AuthScaffold extends StatelessWidget {
                             IconButton.filledTonal(
                               onPressed: () => Navigator.maybePop(context),
                               icon: const Icon(Icons.arrow_back_rounded, size: 21),
-                              style: IconButton.styleFrom(
-                                minimumSize: const Size(44, 44),
-                                maximumSize: const Size(44, 44),
-                                padding: EdgeInsets.zero,
-                              ),
+                              style: IconButton.styleFrom(minimumSize: const Size(44, 44), maximumSize: const Size(44, 44), padding: EdgeInsets.zero),
                             ),
                             const SizedBox(width: 10),
                           ],
@@ -55,60 +45,27 @@ class AuthScaffold extends StatelessWidget {
                             decoration: BoxDecoration(
                               color: brandLime,
                               borderRadius: BorderRadius.circular(16),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: brandLime.withValues(alpha: 0.55),
-                                  blurRadius: 18,
-                                  offset: const Offset(0, 6),
-                                ),
-                              ],
+                              boxShadow: [BoxShadow(color: brandLime.withValues(alpha: 0.55), blurRadius: 18, offset: const Offset(0, 6))],
                             ),
                             child: const Icon(Icons.account_balance_wallet_rounded, color: Color(0xFF14532D), size: 27),
                           ),
                           const SizedBox(width: 14),
-                          Text(
-                            'Kharchify',
-                            style: theme.textTheme.headlineSmall?.copyWith(
-                              fontWeight: FontWeight.w800,
-                              fontSize: 26,
-                              letterSpacing: -0.6,
-                            ),
-                          ),
+                          Text('Kharchify', style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800, fontSize: 26, letterSpacing: -0.6)),
                         ],
                       ),
                       const SizedBox(height: 18),
-                      Text(
-                        title,
-                        style: theme.textTheme.headlineSmall?.copyWith(
-                          fontWeight: FontWeight.w800,
-                          fontSize: 25,
-                          letterSpacing: -0.4,
-                        ),
-                      ),
+                      Text(title, style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800, fontSize: 25, letterSpacing: -0.4)),
                       const SizedBox(height: 8),
-                      Text(
-                        subtitle,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: scheme.onSurfaceVariant,
-                          height: 1.45,
-                          fontSize: 13,
-                        ),
-                      ),
+                      Text(subtitle, style: theme.textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant, height: 1.45, fontSize: 13)),
                       const SizedBox(height: 20),
                       Container(
                         width: double.infinity,
-                        padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
+                        padding: const EdgeInsets.all(18),
                         decoration: BoxDecoration(
                           color: scheme.brightness == Brightness.light ? Colors.white : const Color(0xFF102317),
                           borderRadius: BorderRadius.circular(20),
                           border: Border.all(color: scheme.outlineVariant.withValues(alpha: 0.9)),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withValues(alpha: 0.07),
-                              blurRadius: 30,
-                              offset: const Offset(0, 14),
-                            ),
-                          ],
+                          boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.07), blurRadius: 30, offset: const Offset(0, 14))],
                         ),
                         child: child,
                       ),
@@ -162,20 +119,12 @@ class GoogleButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return OutlinedButton.icon(
       onPressed: onPressed,
-      style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(50)),
       icon: Container(
         width: 22,
         height: 22,
         alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: Colors.white,
-          shape: BoxShape.circle,
-          border: Border.all(color: Colors.black12),
-        ),
-        child: const Text(
-          'G',
-          style: TextStyle(color: Color(0xFF4285F4), fontWeight: FontWeight.w800, fontSize: 12),
-        ),
+        decoration: BoxDecoration(color: Colors.white, shape: BoxShape.circle, border: Border.all(color: Colors.black12)),
+        child: const Text('G', style: TextStyle(color: Color(0xFF4285F4), fontWeight: FontWeight.w800, fontSize: 12)),
       ),
       label: const Text('Continue with Google'),
     );

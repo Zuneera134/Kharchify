@@ -46,12 +46,7 @@ class _LoginScreenState extends State<LoginScreen> {
   Widget build(BuildContext context) {
     final auth = context.watch<AuthProvider>();
     final theme = Theme.of(context);
-    final compactButton = TextButton.styleFrom(
-      visualDensity: VisualDensity.compact,
-      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-      padding: const EdgeInsets.symmetric(horizontal: 6),
-      minimumSize: const Size(0, 32),
-    );
+    const compact = VisualDensity.compact;
     return AuthScaffold(
       title: 'Welcome back',
       subtitle: 'Sign in to keep tracking your spending and savings.',
@@ -83,56 +78,21 @@ class _LoginScreenState extends State<LoginScreen> {
                   icon: Icon(_obscure ? Icons.visibility_off_rounded : Icons.visibility_rounded),
                 ),
               ),
-              validator: (value) =>
-                  (value == null || value.length < 6) ? 'Password must be at least 6 characters' : null,
+              validator: (value) => (value == null || value.length < 6) ? 'Password must be at least 6 characters' : null,
             ),
             const SizedBox(height: 4),
             Align(
               alignment: Alignment.centerRight,
               child: TextButton(
-                onPressed: auth.busy
-                    ? null
-                    : () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ForgotPasswordScreen())),
-                style: compactButton,
-                child: const Text(
-                  'Forgot password?',
-                  style: TextStyle(color: Colors.red, fontWeight: FontWeight.w600),
-                ),
+                onPressed: auth.busy ? null : () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ForgotPasswordScreen())),
+                style: TextButton.styleFrom(visualDensity: compact, tapTargetSize: MaterialTapTargetSize.shrinkWrap, padding: const EdgeInsets.symmetric(horizontal: 6), minimumSize: const Size(0, 32)),
+                child: const Text('Forgot password?', style: TextStyle(color: Colors.red, fontWeight: FontWeight.w600)),
               ),
             ),
             const SizedBox(height: 10),
-            FilledButton(
-              onPressed: auth.busy ? null : _signIn,
-              style: FilledButton.styleFrom(
-                minimumSize: const Size.fromHeight(52),
-                elevation: 2,
-                shadowColor: theme.colorScheme.primary.withValues(alpha: 0.35),
-              ),
-              child: auth.busy
-                  ? SizedBox(
-                      width: 20,
-                      height: 20,
-                      child: CircularProgressIndicator(strokeWidth: 2.4, color: theme.colorScheme.onPrimary),
-                    )
-                  : const Text('Sign in'),
-            ),
+            FilledButton(onPressed: auth.busy ? null : _signIn, child: buttonLabel(context, auth.busy, 'Sign in')),
             const SizedBox(height: 12),
-            Row(
-              children: [
-                const Expanded(child: Divider()),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 10),
-                  child: Text(
-                    'or',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                      fontSize: 11.5,
-                    ),
-                  ),
-                ),
-                const Expanded(child: Divider()),
-              ],
-            ),
+            const Row(children: [Expanded(child: Divider()), Padding(padding: EdgeInsets.symmetric(horizontal: 10), child: Text('or')), Expanded(child: Divider())]),
             const SizedBox(height: 12),
             GoogleButton(onPressed: auth.busy ? null : _google),
             const SizedBox(height: 6),
@@ -140,15 +100,10 @@ class _LoginScreenState extends State<LoginScreen> {
               alignment: WrapAlignment.center,
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                Text(
-                  "Don't have an account?",
-                  style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant, fontSize: 12.5),
-                ),
+                Text("Don't have an account?", style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant, fontSize: 12.5)),
                 TextButton(
-                  onPressed: auth.busy
-                      ? null
-                      : () => Navigator.push(context, MaterialPageRoute(builder: (_) => const RegisterScreen())),
-                  style: compactButton,
+                  onPressed: auth.busy ? null : () => Navigator.push(context, MaterialPageRoute(builder: (_) => const RegisterScreen())),
+                  style: TextButton.styleFrom(visualDensity: compact, tapTargetSize: MaterialTapTargetSize.shrinkWrap, padding: const EdgeInsets.symmetric(horizontal: 6), minimumSize: const Size(0, 32)),
                   child: const Text('Create one'),
                 ),
               ],

@@ -28,19 +28,26 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
     super.dispose();
   }
 
-  void _openForm([Expense? expense]) {
-    Navigator.push(context, MaterialPageRoute(builder: (_) => ExpenseFormScreen(expense: expense)));
-  }
+  void _openForm([Expense? expense]) => Navigator.push(context, MaterialPageRoute(builder: (_) => ExpenseFormScreen(expense: expense)));
 
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<ExpenseProvider>();
     final currency = context.watch<SettingsProvider>().settings.currency;
     final theme = Theme.of(context);
-    final now = DateTime.now();
-    final monthTotal = provider.totalForMonth(now);
-    final filtersActive = _query.trim().isNotEmpty || _categoryId != null;
+    final monthTotal = provider.totalForMonth(DateTime.now());
+    final filtered = _query.trim().isNotEmpty || _categoryId != null;
     final expenses = provider.filter(query: _query, categoryId: _categoryId);
+
+    Widget chip(String? id, {String label = 'All', Widget? avatar}) => Padding(
+          padding: const EdgeInsets.only(right: 8),
+          child: ChoiceChip(
+            avatar: avatar,
+            label: Text(label),
+            selected: _categoryId == id,
+            onSelected: (_) => setState(() => _categoryId = _categoryId == id ? null : id),
+          ),
+        );
 
     return Scaffold(
       body: SafeArea(
@@ -50,17 +57,14 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('Expenses', style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
-                  const SizedBox(height: 2),
-                  Text(
-                    '${provider.items.length} records · ${money(monthTotal, currency)} this month',
-                    style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
-                  ),
-                ],
-              ),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('Expenses', style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
+                const SizedBox(height: 2),
+                Text(
+                  '${provider.items.length} records · ${money(monthTotal, currency)} this month',
+                  style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                ),
+              ]),
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
@@ -73,13 +77,7 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
                   prefixIcon: const Icon(Icons.search_rounded),
                   suffixIcon: _query.isEmpty
                       ? null
-                      : IconButton(
-                          icon: const Icon(Icons.close_rounded),
-                          onPressed: () {
-                            _search.clear();
-                            setState(() => _query = '');
-                          },
-                        ),
+                      : IconButton(icon: const Icon(Icons.close_rounded), onPressed: () { _search.clear(); setState(() => _query = ''); }),
                 ),
               ),
             ),
@@ -90,25 +88,8 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
                 scrollDirection: Axis.horizontal,
                 padding: const EdgeInsets.symmetric(horizontal: 20),
                 children: [
-                  Padding(
-                    padding: const EdgeInsets.only(right: 8),
-                    child: ChoiceChip(
-                      label: const Text('All'),
-                      selected: _categoryId == null,
-                      onSelected: (_) => setState(() => _categoryId = null),
-                    ),
-                  ),
-                  for (final category in categories)
-                    Padding(
-                      padding: const EdgeInsets.only(right: 8),
-                      child: ChoiceChip(
-                        avatar: Icon(category.icon, size: 16, color: category.color),
-                        label: Text(category.name.split(' ').first),
-                        selected: _categoryId == category.id,
-                        onSelected: (_) =>
-                            setState(() => _categoryId = _categoryId == category.id ? null : category.id),
-                      ),
-                    ),
+                  chip(null),
+                  for (final category in categories) chip(category.id, label: category.name.split(' ').first, avatar: Icon(category.icon, size: 16, color: category.color)),
                 ],
               ),
             ),
@@ -119,60 +100,15 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
                   : expenses.isEmpty
                   ? EmptyState(
                       icon: Icons.receipt_long_rounded,
-                      title: filtersActive ? 'No matching expenses' : 'No expenses yet',
-                      message: filtersActive
-                          ? 'Try a different search or clear the filters.'
-                          : 'Tap the Expense button to add your first record.',
-                      actionLabel: filtersActive ? null : 'Add expense',
-                      onAction: filtersActive ? null : _openForm,
+                      title: filtered ? 'No matching expenses' : 'No expenses yet',
+                      message: filtered ? 'Try a different search or clear the filters.' : 'Tap the Expense button to add your first record.',
+                      actionLabel: filtered ? null : 'Add expense',
+                      onAction: filtered ? null : _openForm,
                     )
                   : ListView.builder(
                       padding: const EdgeInsets.fromLTRB(20, 4, 20, 120),
                       itemCount: expenses.length,
-                      itemBuilder: (context, index) {
-                        final expense = expenses[index];
-                        return Padding(
-                          padding: const EdgeInsets.only(bottom: 8),
-                          child: Dismissible(
-                            key: ValueKey(expense.id),
-                            direction: DismissDirection.endToStart,
-                            background: Container(
-                              alignment: Alignment.centerRight,
-                              padding: const EdgeInsets.only(right: 22),
-                              decoration: BoxDecoration(
-                                color: theme.colorScheme.error,
-                                borderRadius: BorderRadius.circular(22),
-                              ),
-                              child: const Icon(Icons.delete_outline_rounded, color: Colors.white),
-                            ),
-                            confirmDismiss: (_) => showConfirmDialog(
-                              context,
-                              title: 'Delete expense?',
-                              message: 'Remove "${expense.title}" permanently?',
-                              confirmLabel: 'Delete',
-                              destructive: true,
-                            ),
-                            onDismissed: (_) async {
-                              final expensesProvider = context.read<ExpenseProvider>();
-                              final deleted = await expensesProvider.delete(expense.id);
-                              if (context.mounted) {
-                                showAppSnack(
-                                  context,
-                                  deleted ? 'Expense deleted' : expensesProvider.error ?? 'Could not delete expense',
-                                );
-                              }
-                            },
-                            child: AppCard(
-                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                              child: ExpenseListTile(
-                                expense: expense,
-                                currency: currency,
-                                onTap: () => _openForm(expense),
-                              ),
-                            ),
-                          ),
-                        );
-                      },
+                      itemBuilder: (context, index) => _tile(context, expenses[index], currency, theme),
                     ),
             ),
           ],
@@ -180,4 +116,34 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
       ),
     );
   }
+
+  Widget _tile(BuildContext context, Expense expense, String currency, ThemeData theme) => Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: Dismissible(
+          key: ValueKey(expense.id),
+          direction: DismissDirection.endToStart,
+          background: Container(
+            alignment: Alignment.centerRight,
+            padding: const EdgeInsets.only(right: 22),
+            decoration: BoxDecoration(color: theme.colorScheme.error, borderRadius: BorderRadius.circular(22)),
+            child: const Icon(Icons.delete_outline_rounded, color: Colors.white),
+          ),
+          confirmDismiss: (_) => showConfirmDialog(
+            context,
+            title: 'Delete expense?',
+            message: 'Remove "${expense.title}" permanently?',
+            confirmLabel: 'Delete',
+            destructive: true,
+          ),
+          onDismissed: (_) async {
+            final provider = context.read<ExpenseProvider>();
+            final deleted = await provider.delete(expense.id);
+            if (context.mounted) showAppSnack(context, deleted ? 'Expense deleted' : provider.error ?? 'Could not delete expense');
+          },
+          child: AppCard(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+            child: ExpenseListTile(expense: expense, currency: currency, onTap: () => _openForm(expense)),
+          ),
+        ),
+      );
 }

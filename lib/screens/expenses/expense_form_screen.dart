@@ -22,33 +22,35 @@ class ExpenseFormScreen extends StatefulWidget {
 
 class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
   final _formKey = GlobalKey<FormState>();
-  late final TextEditingController _title;
-  late final TextEditingController _amount;
-  late final TextEditingController _note;
+  final _title = TextEditingController();
+  final _amount = TextEditingController();
+  final _note = TextEditingController();
+  final _voice = VoiceInput();
   late String _categoryId;
   late DateTime _date;
   bool _dirty = false;
   bool _saving = false;
   bool _listening = false;
-  final VoiceInput _voice = VoiceInput();
 
   bool get _isEditing => widget.expense != null;
+
+  static String _number(double value) =>
+      value == value.roundToDouble() ? value.toStringAsFixed(0) : value.toString();
 
   @override
   void initState() {
     super.initState();
     final expense = widget.expense;
-    _title = TextEditingController(text: expense?.title ?? '');
-    _amount = TextEditingController(
-      text: expense == null
-          ? ''
-          : (expense.amount == expense.amount.roundToDouble()
-                ? expense.amount.toStringAsFixed(0)
-                : expense.amount.toString()),
-    );
-    _note = TextEditingController(text: expense?.note ?? '');
-    _categoryId = expense?.categoryId ?? 'food';
-    _date = expense?.date ?? DateTime.now();
+    if (expense == null) {
+      _categoryId = 'food';
+      _date = DateTime.now();
+    } else {
+      _title.text = expense.title;
+      _amount.text = _number(expense.amount);
+      _note.text = expense.note;
+      _categoryId = expense.categoryId;
+      _date = expense.date;
+    }
     if (widget.listenOnOpen) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _startVoice());
     }
@@ -63,9 +65,11 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
     super.dispose();
   }
 
-  String _numberText(double value) => value == value.roundToDouble() ? value.toStringAsFixed(0) : value.toString();
+  void _markDirty([String? _]) {
+    if (!_dirty) setState(() => _dirty = true);
+  }
 
-  /// One-shot speech-to-text: fills amount/title/category from the phrase.
+  // One-shot speech-to-text: fills amount/title/category from the phrase.
   Future<void> _startVoice() async {
     if (_listening) return;
     setState(() => _listening = true);
@@ -82,17 +86,14 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
       return;
     }
     setState(() {
-      _amount.text = _numberText(parsed.amount);
+      _amount.text = _number(parsed.amount);
       if (parsed.title.isNotEmpty) _title.text = parsed.title;
-      if (widget.expense == null) _categoryId = parsed.categoryId;
+      if (!_isEditing) _categoryId = parsed.categoryId;
       _dirty = true;
     });
+    if (!mounted) return;
     final currency = context.read<SettingsProvider>().settings.currency;
-    if (mounted) showAppSnack(context, 'Added from voice: ${money(parsed.amount, currency)} ${parsed.title}');
-  }
-
-  void _markDirty([String? _]) {
-    if (!_dirty) setState(() => _dirty = true);
+    showAppSnack(context, 'Added from voice: ${money(parsed.amount, currency)} ${parsed.title}');
   }
 
   Future<void> _pickDate() async {
@@ -122,7 +123,7 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
       id: current?.id ?? '',
       title: _title.text.trim(),
       categoryId: _categoryId,
-      amount: double.parse(_amount.text.trim().replaceAll(',', '')),
+      amount: parseAmount(_amount.text),
       date: _date,
       note: _note.text.trim(),
       createdAt: current?.createdAt ?? DateTime.now(),
@@ -217,11 +218,7 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
                     onChanged: _markDirty,
                     style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700),
                     decoration: InputDecoration(labelText: 'Amount', prefixText: currencySymbol(currency)),
-                    validator: (value) {
-                      final parsed = double.tryParse((value ?? '').trim().replaceAll(',', ''));
-                      if (parsed == null || parsed <= 0) return 'Enter an amount greater than 0';
-                      return null;
-                    },
+                    validator: amountValidator,
                   ),
                   const SizedBox(height: 14),
                   TextFormField(
@@ -278,18 +275,7 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
                   const SizedBox(height: 24),
                   FilledButton(
                     onPressed: _saving ? null : _save,
-                    child: _saving
-                        ? Builder(
-                            builder: (context) => SizedBox(
-                              width: 20,
-                              height: 20,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2.4,
-                                color: Theme.of(context).colorScheme.onPrimary,
-                              ),
-                            ),
-                          )
-                        : Text(_isEditing ? 'Save changes' : 'Save expense'),
+                    child: buttonLabel(context, _saving, _isEditing ? 'Save changes' : 'Save expense'),
                   ),
                 ],
               ),

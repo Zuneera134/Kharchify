@@ -1,6 +1,5 @@
-/// Parses a spoken expense phrase — e.g. "500 on lunch", "spent 1200 at the
-/// mall", "bus ticket 250" — into an amount, a title and a category guess.
-/// Returns null when the phrase contains no usable number.
+// Parses a spoken expense phrase like "500 on lunch" or "spent 1200 at the
+// mall" into an amount, a title and a category guess.
 class VoiceExpense {
   const VoiceExpense({required this.amount, required this.title, required this.categoryId});
 
@@ -11,7 +10,6 @@ class VoiceExpense {
 
 final _number = RegExp(r'\d+(?:[.,]\d+)?');
 
-/// "1,250" is a thousands separator, "1,5" a decimal comma.
 double? _parseAmount(String raw) {
   var text = raw;
   if (text.contains(',')) {
@@ -21,112 +19,28 @@ double? _parseAmount(String raw) {
   return double.tryParse(text);
 }
 
-/// Words that never belong in a title.
 const _stopWords = {
-  'a',
-  'an',
-  'the',
-  'on',
-  'for',
-  'of',
-  'at',
-  'to',
-  'in',
-  'from',
-  'and',
-  'was',
-  'were',
-  'is',
-  'are',
-  'i',
-  'we',
-  'it',
-  'my',
-  'our',
-  'spent',
-  'pay',
-  'paid',
-  'cost',
-  'rs',
-  'pkr',
-  'usd',
-  'eur',
-  'dollars',
-  'rupees',
-  'rupee',
-  'only',
+  'a', 'an', 'the', 'on', 'for', 'of', 'at', 'to', 'in', 'from', 'and', 'was', 'were', 'is', 'are', 'i', 'we', 'it', 'my', 'our',
+  'spent', 'pay', 'paid', 'cost', 'rs', 'pkr', 'usd', 'eur', 'dollars', 'rupees', 'rupee', 'only',
 };
 
-/// Keyword → category id, scanned against the whole phrase.
 const _categoryHints = <String, String>{
-  'food': 'food',
-  'lunch': 'food',
-  'dinner': 'food',
-  'breakfast': 'food',
-  'snack': 'food',
-  'tea': 'food',
-  'coffee': 'food',
-  'restaurant': 'food',
-  'cafeteria': 'food',
-  'pizza': 'food',
-  'burger': 'food',
-  'biryani': 'food',
-  'grocery': 'food',
-  'groceries': 'food',
-  'market': 'food',
-  'bus': 'transport',
-  'uber': 'transport',
-  'cab': 'transport',
-  'taxi': 'transport',
-  'petrol': 'transport',
-  'fuel': 'transport',
-  'metro': 'transport',
-  'train': 'transport',
-  'fare': 'transport',
-  'rickshaw': 'transport',
-  'parking': 'transport',
-  'shop': 'shopping',
-  'shopping': 'shopping',
-  'clothes': 'shopping',
-  'shoes': 'shopping',
-  'mall': 'shopping',
-  'amazon': 'shopping',
-  'gift': 'shopping',
-  'bill': 'bills',
-  'electricity': 'bills',
-  'water': 'bills',
-  'gas': 'bills',
-  'internet': 'bills',
-  'phone': 'bills',
-  'mobile': 'bills',
-  'recharge': 'bills',
-  'wifi': 'bills',
-  'school': 'education',
-  'uni': 'education',
-  'university': 'education',
-  'college': 'education',
-  'fee': 'education',
-  'fees': 'education',
-  'book': 'education',
-  'books': 'education',
-  'course': 'education',
-  'tuition': 'education',
+  'food': 'food', 'lunch': 'food', 'dinner': 'food', 'breakfast': 'food', 'snack': 'food', 'tea': 'food', 'coffee': 'food',
+  'restaurant': 'food', 'cafeteria': 'food', 'pizza': 'food', 'burger': 'food', 'biryani': 'food', 'grocery': 'food',
+  'groceries': 'food', 'market': 'food',
+  'bus': 'transport', 'uber': 'transport', 'cab': 'transport', 'taxi': 'transport', 'petrol': 'transport', 'fuel': 'transport',
+  'metro': 'transport', 'train': 'transport', 'fare': 'transport', 'rickshaw': 'transport', 'parking': 'transport',
+  'shop': 'shopping', 'shopping': 'shopping', 'clothes': 'shopping', 'shoes': 'shopping', 'mall': 'shopping',
+  'amazon': 'shopping', 'gift': 'shopping',
+  'bill': 'bills', 'electricity': 'bills', 'water': 'bills', 'gas': 'bills', 'internet': 'bills', 'phone': 'bills',
+  'mobile': 'bills', 'recharge': 'bills', 'wifi': 'bills',
+  'school': 'education', 'uni': 'education', 'university': 'education', 'college': 'education', 'fee': 'education',
+  'fees': 'education', 'book': 'education', 'books': 'education', 'course': 'education', 'tuition': 'education',
   'stationery': 'education',
-  'doctor': 'health',
-  'medicine': 'health',
-  'pharmacy': 'health',
-  'hospital': 'health',
-  'clinic': 'health',
-  'dentist': 'health',
-  'gym': 'health',
-  'movie': 'fun',
-  'cinema': 'fun',
-  'netflix': 'fun',
-  'game': 'fun',
-  'games': 'fun',
-  'concert': 'fun',
-  'party': 'fun',
-  'outing': 'fun',
+  'doctor': 'health', 'medicine': 'health', 'pharmacy': 'health', 'hospital': 'health', 'clinic': 'health',
+  'dentist': 'health', 'gym': 'health',
+  'movie': 'fun', 'cinema': 'fun', 'netflix': 'fun', 'game': 'fun', 'games': 'fun', 'concert': 'fun',
+  'party': 'fun', 'outing': 'fun',
 };
 
 VoiceExpense? parseVoiceExpense(String text) {
@@ -151,8 +65,7 @@ VoiceExpense? parseVoiceExpense(String text) {
       .where((w) => w.isNotEmpty && !_stopWords.contains(w))
       .take(6)
       .toList();
-  final title = words.isEmpty ? '' : words.join(' ');
-  final prettyTitle = title.isEmpty ? '' : title[0].toUpperCase() + title.substring(1);
-
-  return VoiceExpense(amount: amount, title: prettyTitle, categoryId: categoryId);
+  final joined = words.join(' ');
+  final title = joined.isEmpty ? '' : joined[0].toUpperCase() + joined.substring(1);
+  return VoiceExpense(amount: amount, title: title, categoryId: categoryId);
 }

@@ -2,26 +2,21 @@ import 'dart:async';
 
 import 'package:speech_to_text/speech_to_text.dart';
 
-/// Thin wrapper around [SpeechToText] so the UI can request a single spoken
-/// phrase and get the transcript back (or null when nothing was heard).
+// One-shot speech-to-text: listen for a phrase and return the transcript.
 class VoiceInput {
   final SpeechToText _stt = SpeechToText();
   bool _ready = false;
-
-  bool get isReady => _ready;
 
   Future<bool> init() async {
     if (_ready) return true;
     try {
       _ready = await _stt.initialize();
     } catch (_) {
-      _ready = false; // unsupported platform or permission denied
+      _ready = false;
     }
     return _ready;
   }
 
-  /// Listens until the speaker pauses or [timeout] passes and returns the
-  /// transcript, or null when unavailable/empty.
   Future<String?> listen({Duration timeout = const Duration(seconds: 8)}) async {
     if (!await init()) return null;
     final completer = Completer<String?>();
@@ -30,9 +25,7 @@ class VoiceInput {
       await _stt.listen(
         onResult: (result) {
           if (result.recognizedWords.trim().isNotEmpty) heard = result.recognizedWords.trim();
-          if (result.finalResult && !completer.isCompleted) {
-            completer.complete(heard.isEmpty ? null : heard);
-          }
+          if (result.finalResult && !completer.isCompleted) completer.complete(heard.isEmpty ? null : heard);
         },
         listenOptions: SpeechListenOptions(
           cancelOnError: true,

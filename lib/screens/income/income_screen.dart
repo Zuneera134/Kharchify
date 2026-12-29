@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../core/theme/app_theme.dart';
 import '../../core/utils/formatters.dart';
 import '../../core/widgets/common.dart';
 import '../../models/app_settings.dart';
@@ -43,14 +42,13 @@ class _IncomeScreenState extends State<IncomeScreen> {
   Future<void> _save() async {
     FocusScope.of(context).unfocus();
     if (!(_formKey.currentState?.validate() ?? false)) return;
-    final salaryText = _salary.text.trim().replaceAll(',', '');
-    final salary = salaryText.isEmpty ? 0.0 : double.parse(salaryText);
+    final salary = _salary.text.trim().isEmpty ? 0.0 : parseAmount(_salary.text);
     setState(() => _saving = true);
-    final settings = context.read<SettingsProvider>();
-    await settings.update((s) => s.copyWith(jobTitle: _job.text.trim(), salary: salary));
+    final provider = context.read<SettingsProvider>();
+    await provider.update((s) => s.copyWith(jobTitle: _job.text.trim(), salary: salary));
     if (!mounted) return;
     setState(() => _saving = false);
-    showAppSnack(context, settings.error ?? 'Income details saved');
+    showAppSnack(context, provider.error ?? 'Income details saved');
   }
 
   Future<void> _addEarning() async {
@@ -58,7 +56,7 @@ class _IncomeScreenState extends State<IncomeScreen> {
     if (added == true && mounted) showAppSnack(context, 'Earning added');
   }
 
-  Future<void> _deleteEarning(IncomeEntry entry) async {
+  Future<void> _delete(IncomeEntry entry) async {
     final confirmed = await showConfirmDialog(
       context,
       title: 'Delete earning?',
@@ -70,7 +68,33 @@ class _IncomeScreenState extends State<IncomeScreen> {
     final provider = context.read<IncomeProvider>();
     final deleted = await provider.delete(entry.id);
     if (!mounted) return;
-    showAppSnack(context, deleted ? 'Earning deleted' : (provider.error ?? 'Could not delete earning'));
+    showAppSnack(context, deleted ? 'Earning deleted' : provider.error ?? 'Could not delete earning');
+  }
+
+  Widget _tile(IncomeEntry entry, String currency) {
+    const green = Color(0xFF16A34A);
+    return ListTile(
+      contentPadding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+      leading: Container(
+        width: 40,
+        height: 40,
+        decoration: BoxDecoration(color: green.withValues(alpha: 0.14), shape: BoxShape.circle),
+        child: const Icon(Icons.payments_rounded, color: green, size: 20),
+      ),
+      title: Text(entry.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600)),
+      subtitle: Text(dateLabel(entry.date), style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurfaceVariant)),
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text('+${money(entry.amount, currency)}', style: const TextStyle(fontWeight: FontWeight.w700, color: green)),
+          IconButton(
+            tooltip: 'Delete earning',
+            onPressed: () => _delete(entry),
+            icon: const Icon(Icons.delete_outline_rounded, size: 20),
+          ),
+        ],
+      ),
+    );
   }
 
   @override
@@ -78,12 +102,11 @@ class _IncomeScreenState extends State<IncomeScreen> {
     final theme = Theme.of(context);
     final settingsProvider = context.watch<SettingsProvider>();
     final settings = settingsProvider.settings;
-    final incomeProvider = context.watch<IncomeProvider>();
+    final income = context.watch<IncomeProvider>();
     final currency = settings.currency;
     if (settingsProvider.isLoaded) _prefill(settings);
-    final extra = incomeProvider.monthTotal;
-    final total = settings.salary + extra;
-    final entries = incomeProvider.items;
+    final extra = income.monthTotal;
+    final entries = income.items;
 
     return Scaffold(
       appBar: AppBar(title: const Text('Income')),
@@ -91,26 +114,10 @@ class _IncomeScreenState extends State<IncomeScreen> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 40),
           children: [
-            Container(
-              padding: const EdgeInsets.all(22),
-              decoration: BoxDecoration(gradient: brandGradient, borderRadius: BorderRadius.circular(24)),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text('Income this month', style: TextStyle(color: Colors.white70, fontSize: 13)),
-                  const SizedBox(height: 8),
-                  Text(
-                    money(total, currency),
-                    style: const TextStyle(color: Colors.white, fontSize: 28, fontWeight: FontWeight.w800),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    'Salary ${money(settings.salary, currency)}  ·  '
-                    'Extra ${money(extra, currency)}',
-                    style: const TextStyle(color: Colors.white70, fontSize: 12),
-                  ),
-                ],
-              ),
+            heroCard(
+              label: 'Income this month',
+              value: money(settings.salary + extra, currency),
+              subtitle: 'Salary ${money(settings.salary, currency)}  ·  Extra ${money(extra, currency)}',
             ),
             const SizedBox(height: 22),
             const SectionHeader('Job income'),
@@ -149,13 +156,7 @@ class _IncomeScreenState extends State<IncomeScreen> {
                     const SizedBox(height: 14),
                     FilledButton(
                       onPressed: _saving ? null : _save,
-                      child: _saving
-                          ? SizedBox(
-                              width: 20,
-                              height: 20,
-                              child: CircularProgressIndicator(strokeWidth: 2.4, color: theme.colorScheme.onPrimary),
-                            )
-                          : const Text('Save income details'),
+                      child: buttonLabel(context, _saving, 'Save income details'),
                     ),
                     const SizedBox(height: 12),
                     Row(
@@ -168,10 +169,7 @@ class _IncomeScreenState extends State<IncomeScreen> {
                             settings.autoBudget
                                 ? 'Auto budget is on: monthly budget = salary + extra earnings − savings.'
                                 : 'Auto budget is off: set your monthly limit from the Budget screen.',
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: theme.colorScheme.onSurfaceVariant,
-                              height: 1.35,
-                            ),
+                            style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant, height: 1.35),
                           ),
                         ),
                       ],
@@ -179,8 +177,7 @@ class _IncomeScreenState extends State<IncomeScreen> {
                     Align(
                       alignment: Alignment.centerLeft,
                       child: TextButton(
-                        onPressed: () =>
-                            Navigator.push(context, MaterialPageRoute(builder: (_) => const BudgetScreen())),
+                        onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const BudgetScreen())),
                         style: TextButton.styleFrom(padding: EdgeInsets.zero),
                         child: const Text('Open budget settings'),
                       ),
@@ -192,16 +189,8 @@ class _IncomeScreenState extends State<IncomeScreen> {
             const SizedBox(height: 22),
             Row(
               children: [
-                Expanded(
-                  child: Text(
-                    'Extra earnings',
-                    style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
-                  ),
-                ),
-                Text(
-                  '${money(extra, currency)} this month',
-                  style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
-                ),
+                Expanded(child: Text('Extra earnings', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700))),
+                Text('${money(extra, currency)} this month', style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
               ],
             ),
             const SizedBox(height: 8),
@@ -221,7 +210,7 @@ class _IncomeScreenState extends State<IncomeScreen> {
                   children: [
                     for (var i = 0; i < entries.length; i++) ...[
                       if (i > 0) const Divider(height: 1),
-                      _IncomeTile(entry: entries[i], currency: currency, onDelete: () => _deleteEarning(entries[i])),
+                      _tile(entries[i], currency),
                     ],
                   ],
                 ),
@@ -234,50 +223,6 @@ class _IncomeScreenState extends State<IncomeScreen> {
             ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-class _IncomeTile extends StatelessWidget {
-  const _IncomeTile({required this.entry, required this.currency, required this.onDelete});
-
-  final IncomeEntry entry;
-  final String currency;
-  final VoidCallback onDelete;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    const green = Color(0xFF16A34A);
-    return ListTile(
-      contentPadding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-      leading: Container(
-        width: 40,
-        height: 40,
-        decoration: BoxDecoration(color: green.withValues(alpha: 0.14), shape: BoxShape.circle),
-        child: const Icon(Icons.payments_rounded, color: green, size: 20),
-      ),
-      title: Text(
-        entry.title,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: const TextStyle(fontWeight: FontWeight.w600),
-      ),
-      subtitle: Text(dateLabel(entry.date), style: TextStyle(fontSize: 12, color: theme.colorScheme.onSurfaceVariant)),
-      trailing: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            '+${money(entry.amount, currency)}',
-            style: const TextStyle(fontWeight: FontWeight.w700, color: green),
-          ),
-          IconButton(
-            tooltip: 'Delete earning',
-            onPressed: onDelete,
-            icon: const Icon(Icons.delete_outline_rounded, size: 20),
-          ),
-        ],
       ),
     );
   }
@@ -308,10 +253,7 @@ class _AddIncomeSheetState extends State<_AddIncomeSheet> {
     if (_saving || !(_formKey.currentState?.validate() ?? false)) return;
     setState(() => _saving = true);
     final provider = context.read<IncomeProvider>();
-    final ok = await provider.addEntry(
-      title: _title.text.trim(),
-      amount: double.parse(_amount.text.trim().replaceAll(',', '')),
-    );
+    final ok = await provider.addEntry(title: _title.text.trim(), amount: parseAmount(_amount.text));
     if (!mounted) return;
     if (ok) {
       Navigator.pop(context, true);
@@ -323,7 +265,6 @@ class _AddIncomeSheetState extends State<_AddIncomeSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final currency = context.watch<SettingsProvider>().settings.currency;
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
@@ -333,7 +274,7 @@ class _AddIncomeSheetState extends State<_AddIncomeSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text('Add earning', style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+            Text('Add earning', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
             const SizedBox(height: 14),
             TextFormField(
               controller: _title,
@@ -349,25 +290,12 @@ class _AddIncomeSheetState extends State<_AddIncomeSheet> {
               textInputAction: TextInputAction.done,
               onFieldSubmitted: (_) => _submit(),
               decoration: InputDecoration(labelText: 'Amount', prefixText: currencySymbol(currency)),
-              validator: (value) {
-                final parsed = double.tryParse((value ?? '').trim().replaceAll(',', ''));
-                if (parsed == null || parsed <= 0) return 'Enter an amount greater than 0';
-                return null;
-              },
+              validator: amountValidator,
             ),
             const SizedBox(height: 18),
             FilledButton(
               onPressed: _saving ? null : _submit,
-              child: _saving
-                  ? SizedBox(
-                      width: 20,
-                      height: 20,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2.4,
-                        color: Theme.of(context).colorScheme.onPrimary,
-                      ),
-                    )
-                  : const Text('Save earning'),
+              child: buttonLabel(context, _saving, 'Save earning'),
             ),
           ],
         ),

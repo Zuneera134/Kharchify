@@ -4,8 +4,7 @@ import 'package:flutter/foundation.dart';
 
 import '../data/backend.dart';
 
-/// Shared reactive list backed by a [Backend] collection. Handles binding to
-/// the signed-in user, live stream updates, error reporting and CRUD writes.
+// Shared reactive list backed by a Backend collection with CRUD helpers.
 abstract class CollectionProvider<T> extends ChangeNotifier {
   CollectionProvider(this._fromMap);
 
@@ -34,67 +33,63 @@ abstract class CollectionProvider<T> extends ChangeNotifier {
       notifyListeners();
       return;
     }
-    _sub = backend
-        .watchCollection(collectionPath)
-        .listen(
-          (rows) {
-            final next = rows.map((row) {
-              final id = row['id'] as String? ?? '';
-              final map = Map<String, dynamic>.from(row)..remove('id');
-              return _fromMap(id, map);
-            }).toList();
-            sortItems(next);
-            _items = next;
-            _loaded = true;
-            _error = null;
-            notifyListeners();
-          },
-          onError: (Object error) {
-            _error = error.toString();
-            _loaded = true;
-            notifyListeners();
-          },
-        );
+    _sub = backend.watchCollection(collectionPath).listen(
+      (rows) {
+        final next = rows.map((row) {
+          final id = row['id'] as String? ?? '';
+          return _fromMap(id, Map<String, dynamic>.from(row)..remove('id'));
+        }).toList();
+        sortItems(next);
+        _items = next;
+        _loaded = true;
+        _error = null;
+        notifyListeners();
+      },
+      onError: (Object error) {
+        _error = error.toString();
+        _loaded = true;
+        notifyListeners();
+      },
+    );
   }
 
   void sortItems(List<T> items) {}
 
   Future<String?> add(Map<String, dynamic> data) async {
-    final backend = _backend;
-    if (backend == null) return null;
+    if (_backend == null) return null;
     try {
-      return await backend.addDoc(collectionPath, data);
+      return await _backend!.addDoc(collectionPath, data);
     } catch (error) {
-      _error = error.toString();
-      notifyListeners();
+      _setError(error);
       return null;
     }
   }
 
   Future<bool> update(String id, Map<String, dynamic> data) async {
-    final backend = _backend;
-    if (backend == null) return false;
+    if (_backend == null) return false;
     try {
-      await backend.setDoc('$collectionPath/$id', data);
+      await _backend!.setDoc('$collectionPath/$id', data);
       return true;
     } catch (error) {
-      _error = error.toString();
-      notifyListeners();
+      _setError(error);
       return false;
     }
   }
 
   Future<bool> delete(String id) async {
-    final backend = _backend;
-    if (backend == null) return false;
+    if (_backend == null) return false;
     try {
-      await backend.deleteDoc('$collectionPath/$id');
+      await _backend!.deleteDoc('$collectionPath/$id');
       return true;
     } catch (error) {
-      _error = error.toString();
-      notifyListeners();
+      _setError(error);
       return false;
     }
+  }
+
+  void _setError(Object error) {
+    _error = error.toString();
+    notifyListeners();
   }
 
   @override

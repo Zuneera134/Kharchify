@@ -150,9 +150,9 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
               ),
               const SizedBox(height: 14),
               TextFormField(
-                controller: _title, textCapitalization: TextCapitalization.sentences, textInputAction: TextInputAction.next,
-                onChanged: _markDirty, validator: (value) => (value == null || value.trim().isEmpty) ? 'Enter a title' : null,
+                controller: _title, textCapitalization: TextCapitalization.sentences, textInputAction: TextInputAction.next, onChanged: _markDirty,
                 decoration: const InputDecoration(labelText: 'Title', hintText: 'e.g. Lunch at the cafeteria', prefixIcon: Icon(Icons.edit_outlined)),
+                validator: (value) => (value == null || value.trim().isEmpty) ? 'Enter a title' : null,
               ),
               const SizedBox(height: 18),
               Text('Category', style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),

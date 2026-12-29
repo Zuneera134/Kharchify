@@ -78,19 +78,15 @@ class MoreScreen extends StatelessWidget {
               const SizedBox(width: 14),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(name, maxLines: 1, overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+                  Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
                   const SizedBox(height: 2),
-                  Text(settings.email.isNotEmpty ? settings.email : (auth.user?.email ?? ''),
-                      maxLines: 1, overflow: TextOverflow.ellipsis,
+                  Text(settings.email.isNotEmpty ? settings.email : (auth.user?.email ?? ''), maxLines: 1, overflow: TextOverflow.ellipsis,
                       style: TextStyle(fontSize: 12, color: theme.colorScheme.onSurfaceVariant)),
                   const SizedBox(height: 6),
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                    decoration: BoxDecoration(
-                      color: badgeBg.withValues(alpha: isDark ? 0.2 : 0.22),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
+                    decoration: BoxDecoration(color: badgeBg.withValues(alpha: isDark ? 0.2 : 0.22),
+                        borderRadius: BorderRadius.circular(8)),
                     child: Text(cloud ? 'Firebase cloud sync' : 'Local demo mode',
                         style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: badgeText)),
                   ),
@@ -101,8 +97,7 @@ class MoreScreen extends StatelessWidget {
           ),
           if (bootstrap.initError != null && !cloud)
             Padding(padding: const EdgeInsets.only(top: 10),
-                child: Text('Firebase could not start, so the app switched to local mode.',
-                    style: TextStyle(fontSize: 12, color: theme.colorScheme.error))),
+                child: Text('Firebase could not start, so the app switched to local mode.', style: TextStyle(fontSize: 12, color: theme.colorScheme.error))),
           section('Money'),
           AppCard(
             padding: const EdgeInsets.symmetric(vertical: 4),
@@ -122,10 +117,7 @@ class MoreScreen extends StatelessWidget {
               const SizedBox(height: 10),
               SegmentedButton<String>(
                 showSelectedIcon: false,
-                segments: const [
-                  ButtonSegment(value: 'light', label: Text('Light')),
-                  ButtonSegment(value: 'dark', label: Text('Dark')),
-                ],
+                segments: const [ButtonSegment(value: 'light', label: Text('Light')), ButtonSegment(value: 'dark', label: Text('Dark'))],
                 selected: {settings.themeMode == 'dark' ? 'dark' : 'light'},
                 onSelectionChanged: (selection) => sp.update((s) => s.copyWith(themeMode: selection.first)),
               ),
